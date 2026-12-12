@@ -260,8 +260,14 @@ void Radio::sendChip(const char *error) {
 // Tuning helpers
 // ---------------------------------------------------------------------------
 
+// The frequency to ask the chip for, so it lands on [khz] (see PATCH_TUNE_RATIO_PPM).
+uint32_t Radio::chipKhz(uint32_t khz) const {
+  if (!tef_.patchLoaded() || PATCH_TUNE_RATIO_PPM == 1000000UL) return khz;
+  return static_cast<uint32_t>((static_cast<uint64_t>(khz) * 1000000ULL + PATCH_TUNE_RATIO_PPM / 2) / PATCH_TUNE_RATIO_PPM);
+}
+
 bool Radio::tuneChip(uint32_t khz) {
-  if (!tef_.tuneFm(static_cast<uint16_t>(khz / 10))) {
+  if (!tef_.tuneFm(static_cast<uint16_t>((chipKhz(khz) + 5) / 10))) {
     ioFailed();
     return false;
   }

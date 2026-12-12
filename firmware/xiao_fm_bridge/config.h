@@ -4,7 +4,7 @@
 
 #include <Arduino.h>
 
-#define FW_VERSION "0.3.3"
+#define FW_VERSION "0.3.4"
 #define PROTOCOL_VERSION 2   // 2 = firmware updates through the app
 #define FW_BOARD "xiao_esp32s3"
 
@@ -33,6 +33,11 @@
 // Off: on the author's module (chip 0100/0200) the 102 patch lost every
 // station below about 101 MHz.
 #define TEF_PATCH_DEFAULT false
+// With the 102 patch, that module tunes about 13.4 % low: asking for 101.5 MHz
+// lands on 87.95 MHz (measured: 101.5 -> 88.0 station at +48..50 kHz offset).
+// While a patch is loaded, frequencies are divided by this ratio (real / asked,
+// in millionths) before tuning. 1000000 = no correction.
+#define PATCH_TUNE_RATIO_PPM 866500UL
 
 // Time to wait after power-up before talking to the TEF6686.
 #define TEF_POWERUP_DELAY_MS 100

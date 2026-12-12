@@ -38,6 +38,7 @@ class Radio {
   bool startChip();
   bool configureChip();
   bool tuneChip(uint32_t khz);
+  uint32_t chipKhz(uint32_t khz) const;
   void onTuned(uint32_t khz);
 
   void startOp(Op op, int dir);

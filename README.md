@@ -16,7 +16,7 @@ An NXP TEF6686 FM tuner controlled from an Android car head unit.
 - `android/`: the head unit app (Kotlin, Jetpack Compose). See `android/README.md`.
 - `apk/fm-radio-debug.apk`: a ready-built debug APK of the app. It doesn't contain the XIAO firmware, because Windows Defender wrongly flags the APK when it does (see [android/README.md](android/README.md#build-and-install)).
 - `updates.json`: the newest app and firmware, with links and checksums. The app reads it for **Radio options → Updates from GitHub**. `tools/make-updates-json.ps1` writes it; the steps are at the top of that script.
-- `firmware/xiao-firmware-0.3.3.bin`: the ready-built XIAO firmware (0.3.3). Install it from the app (⋮ → Firmware update) or flash it over USB. Windows Defender may wrongly flag this file too.
+- `firmware/xiao-firmware-0.3.4.bin`: the ready-built XIAO firmware (0.3.4). Install it from the app (⋮ → Firmware update) or flash it over USB. Windows Defender may wrongly flag this file too.
 
 Audio doesn't go through the XIAO yet: the tuner's L/R outputs go straight to the head unit's AUX input.
 
@@ -86,7 +86,7 @@ You should see JSON lines such as `{"t":"status","freq":101800,"level":52.3,...}
 After the first flash with a USB cable (firmware 0.2.0 or newer), the XIAO can be updated from the head unit. The XIAO can stay where it is behind the dash, and no computer is needed.
 
 0. With internet on the head unit, the simplest way: **⋮ → Updates from GitHub → Get it**, or **Download** in the firmware dialog. The file is checked against `updates.json`, then shown ready to install. Otherwise:
-1. Take the ready-built `firmware/xiao-firmware-0.3.3.bin`, or build the firmware (`pio run -d firmware`) and use `firmware/.pio/build/xiao_esp32s3/firmware.bin`. Copy it to a USB stick or to the head unit's storage.
+1. Take the ready-built `firmware/xiao-firmware-0.3.4.bin`, or build the firmware (`pio run -d firmware`) and use `firmware/.pio/build/xiao_esp32s3/firmware.bin`. Copy it to a USB stick or to the head unit's storage.
 2. In the app, open **⋮ → Firmware update**, tap **Choose a firmware file…**, pick the file, then tap **Install**.
 
 If the app was built with the firmware inside (`fmradio.firmwareBin` in `android/gradle.properties`), you can instead tap **Install** next to "Included in this app".
@@ -112,8 +112,8 @@ The protocol is in [docs/usb-protocol.md](docs/usb-protocol.md#firmware-update).
 
 ## Status
 
-- The firmware (0.3.3) compiles for the XIAO ESP32-S3 (Arduino-ESP32 3.3). It hasn't been run against a real TEF6686 yet.
-- The firmware can load NXP's patch for the TEF6686, picking the one for the chip's version (102 or 205). Since 0.3.2 it is off by default and switched in Radio options: on the author's module (chip 0100/0200) the 102 patch lost every station below about 101 MHz. Since 0.3.3 the patched start follows PE5PVB's order (a pause before starting, their settings table, normal mode), to see whether that was the difference. The patch files (`Tuner_Patch_Lithio_V102_p224.h`, `Tuner_Patch_Lithio_V205_p512.h`) are NXP's data, taken unchanged from the open-source [PE5PVB/TEF6686_ESP32](https://github.com/PE5PVB/TEF6686_ESP32) project (GPL-3.0), which carries them without a separate NXP licence notice. Radio options show "NXP patch" after the chip version when it loaded.
+- The firmware (0.3.4) compiles for the XIAO ESP32-S3 (Arduino-ESP32 3.3). It hasn't been run against a real TEF6686 yet.
+- The firmware can load NXP's patch for the TEF6686, picking the one for the chip's version (102 or 205). Since 0.3.2 it is off by default and switched in Radio options: on the author's module (chip 0100/0200) the 102 patch lost every station below about 101 MHz. Since 0.3.3 the patched start follows PE5PVB's order (a pause before starting, their settings table, normal mode), to see whether that was the difference. That didn't change it: the patched chip tunes about 13.4 % low (asking for 101.5 MHz lands on 87.95 MHz), while audio pitch stays normal. Since 0.3.4 the firmware divides frequencies by that ratio (`PATCH_TUNE_RATIO_PPM` in `config.h`) while the patch is loaded, as a test. The patch files (`Tuner_Patch_Lithio_V102_p224.h`, `Tuner_Patch_Lithio_V205_p512.h`) are NXP's data, taken unchanged from the open-source [PE5PVB/TEF6686_ESP32](https://github.com/PE5PVB/TEF6686_ESP32) project (GPL-3.0), which carries them without a separate NXP licence notice. Radio options show "NXP patch" after the chip version when it loaded.
 - Firmware updates through the app are covered by unit tests against a simulated XIAO, but haven't been tried on real hardware yet. Before relying on them in the car, try one update on the bench, with a computer nearby in case you need to reflash over USB.
 - The TEF6686 command codes come from public TEF668x documentation and open-source drivers. The ones most worth checking on first power-up are forced mono (`MONO`) and the analog output setup.
 - RDS shows printable ASCII only. Greek and other non-ASCII RDS characters show as `?` for now.
