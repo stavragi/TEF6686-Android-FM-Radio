@@ -124,6 +124,7 @@ class Tef6686 {
   bool read(uint8_t module, uint8_t command, uint16_t *out, uint8_t words);
   bool rawWrite(const uint8_t *data, size_t len);
   bool loadPatch(uint16_t version);
+  bool sendPatchInit();
   bool loadBlob(const uint8_t *data, size_t len);
 
   TwoWire *wire_ = nullptr;

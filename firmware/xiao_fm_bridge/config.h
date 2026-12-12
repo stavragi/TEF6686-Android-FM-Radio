@@ -4,7 +4,7 @@
 
 #include <Arduino.h>
 
-#define FW_VERSION "0.3.2"
+#define FW_VERSION "0.3.3"
 #define PROTOCOL_VERSION 2   // 2 = firmware updates through the app
 #define FW_BOARD "xiao_esp32s3"
 

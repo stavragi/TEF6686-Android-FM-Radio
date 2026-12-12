@@ -26,6 +26,7 @@ bool Tef6686::begin(TwoWire &wire, uint8_t address, uint32_t xtalHz, uint16_t xt
     if (patchVersion != 0) {
       delay(100);
       if (!loadPatch(patchVersion)) return false;
+      delay(50);  // as the open-source drivers do before starting the patched firmware
     }
 
     static const uint8_t kStartFirmware[] = {0x14, 0x00, 0x01};
@@ -54,6 +55,7 @@ bool Tef6686::begin(TwoWire &wire, uint8_t address, uint32_t xtalHz, uint16_t xt
                : "chip did not become active: check TEF_XTAL_HZ in config.h";
     return false;
   }
+  if (patchLoaded_ && !sendPatchInit()) return false;
   return true;
 }
 
@@ -68,6 +70,36 @@ void Tef6686::reset(TwoWire &wire, uint8_t address) {
   patchLoaded_ = false;
   state_ = 0xFFFF;
   delay(100);
+}
+
+// Settings PE5PVB's TEF6686_ESP32 sends right after starting the patched chip
+// (tuner_init_tab), then normal operating mode. Several FM commands here have
+// no public name; the values are copied as they are.
+// Each entry: length, then [module][command][index][params...].
+bool Tef6686::sendPatchInit() {
+  static const uint8_t kTable[] = {
+      17, 0x20, 0x26, 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFC, 0xFF, 0xF8, 0x00, 0x00,
+      9,  0x20, 0x36, 0x01, 0x00, 0x00, 0x01, 0x68, 0x01, 0x2C,  // FM Set_Highcut_Mph
+      7,  0x20, 0x37, 0x01, 0x00, 0x00, 0x0F, 0xA0,              // FM Set_Highcut_Max
+      7,  0x20, 0x39, 0x01, 0x00, 0x00, 0x00, 0x64,              // FM Set_Lowcut_Max
+      7,  0x20, 0x3A, 0x01, 0x00, 0x00, 0x00, 0x14,              // FM Set_Lowcut_Min
+      11, 0x20, 0x3C, 0x01, 0x00, 0x3C, 0x00, 0x78, 0x00, 0x64, 0x00, 0xC8,
+      11, 0x20, 0x46, 0x01, 0x01, 0xF4, 0x07, 0xD0, 0x00, 0xC8, 0x00, 0xC8,
+      9,  0x20, 0x48, 0x01, 0x00, 0x00, 0x02, 0x58, 0x00, 0xF0,  // FM Set_StHiBlend_Level
+      9,  0x20, 0x49, 0x01, 0x00, 0x00, 0x00, 0xA0, 0x00, 0x8C,  // FM Set_StHiBlend_Noise
+      9,  0x20, 0x4A, 0x01, 0x00, 0x00, 0x00, 0xA0, 0x00, 0x8C,  // FM Set_StHiBlend_Mph
+      7,  0x20, 0x4B, 0x01, 0x00, 0x00, 0x0F, 0xA0,              // FM Set_StHiBlend_Max
+      7,  0x30, 0x15, 0x01, 0x00, 0x80, 0x00, 0x01,              // AUDIO: DAC analog out on
+      7,  0x30, 0x0D, 0x01, 0x00, 0x80, 0x00, 0xE0,              // AUDIO: DAC fed from the radio
+      0,
+  };
+  for (size_t i = 0; kTable[i] != 0; i += kTable[i] + 1) {
+    if (!rawWrite(&kTable[i + 1], kTable[i])) return false;
+    delay(2);
+  }
+  // APPL Set_OperationMode 0 = normal (PE5PVB goes standby, then normal before the first tune).
+  static const uint8_t kNormal[] = {0x40, 0x01, 0x01, 0x00, 0x00};
+  return rawWrite(kNormal, sizeof(kNormal));
 }
 
 bool Tef6686::readState(uint16_t &state) {

@@ -119,8 +119,11 @@ Sent after every tune (with empty fields) and whenever a field changes.
 
 ### `seek`
 
+Firmware 0.3.3 and newer send a `step` event with the frequency being checked, so the app can show it moving (also for `scan`).
+
 ```json
 {"t":"seek","state":"start","dir":1}
+{"t":"seek","state":"step","freq":101900}
 {"t":"seek","state":"done","freq":102900,"found":true}
 ```
 
@@ -130,6 +133,7 @@ Sent after every tune (with empty fields) and whenever a field changes.
 
 ```json
 {"t":"scan","state":"start"}
+{"t":"scan","state":"step","freq":87600}
 {"t":"station","freq":89000,"level":31.5}
 {"t":"station","freq":91200,"level":40.2}
 {"t":"scan","state":"done","count":2}

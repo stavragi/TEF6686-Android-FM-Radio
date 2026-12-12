@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
 import com.headunit.fmradio.BuildConfig
+import com.headunit.fmradio.R
 import com.headunit.fmradio.data.firmware.FirmwareCheck
 import com.headunit.fmradio.data.firmware.FirmwareImage
 import com.headunit.fmradio.data.firmware.FirmwareManager
@@ -29,7 +30,7 @@ import java.io.IOException
 sealed interface CheckState {
     data object Idle : CheckState
     data object Checking : CheckState
-    data class Failed(val failure: DownloadFailure) : CheckState
+    data class Failed(val failure: DownloadFailure, val detail: String = "") : CheckState
     data class Ready(val manifest: UpdateManifest) : CheckState
 }
 
@@ -51,7 +52,7 @@ sealed interface FirmwareDownloadState {
 
     /** Downloaded and checked: it is now the file in the firmware dialog. */
     data object Ready : FirmwareDownloadState
-    data class Failed(val failure: DownloadFailure?) : FirmwareDownloadState
+    data class Failed(val failure: DownloadFailure?, val detail: String = "") : FirmwareDownloadState
 }
 
 data class UpdatesState(
@@ -84,6 +85,15 @@ class UpdateManager(
     private var appJob: Job? = null
     private var firmwareJob: Job? = null
 
+    init {
+        // For head units whose Android doesn't trust GitHub's certificate (before 7.1.1).
+        try {
+            Downloader.useExtraRoots(listOf(context.resources.openRawResource(R.raw.isrg_root_x1)))
+        } catch (e: Exception) {
+            // Keep the normal connection only.
+        }
+    }
+
     /** Reads updates.json; without [force], a result younger than 10 minutes is kept. */
     fun check(force: Boolean = false) {
         if (checkJob?.isActive == true) return
@@ -94,9 +104,9 @@ class UpdateManager(
             val result = withContext(Dispatchers.IO) {
                 try {
                     val manifest = UpdateManifestParser.parse(Downloader.fetchText(manifestUrl))
-                    if (manifest == null) CheckState.Failed(DownloadFailure.Server) else CheckState.Ready(manifest)
+                    if (manifest == null) CheckState.Failed(DownloadFailure.Server, "updates.json not readable") else CheckState.Ready(manifest)
                 } catch (e: DownloadException) {
-                    CheckState.Failed(e.failure)
+                    CheckState.Failed(e.failure, e.message.orEmpty())
                 }
             }
             if (result is CheckState.Ready) checkedAt = SystemClock.elapsedRealtime()
@@ -162,7 +172,7 @@ class UpdateManager(
                     }
                     FirmwareImage.check(out.toByteArray())
                 } catch (e: DownloadException) {
-                    e.failure
+                    e
                 }
             }
             val next = when (result) {
@@ -170,8 +180,8 @@ class UpdateManager(
                     firmware.useDownloaded(result.image, "GitHub")
                     FirmwareDownloadState.Ready
                 }
-                is FirmwareCheck.Invalid -> FirmwareDownloadState.Failed(DownloadFailure.Corrupt)
-                is DownloadFailure -> FirmwareDownloadState.Failed(result)
+                is FirmwareCheck.Invalid -> FirmwareDownloadState.Failed(DownloadFailure.Corrupt, result.problem.name)
+                is DownloadException -> FirmwareDownloadState.Failed(result.failure, result.message.orEmpty())
                 else -> FirmwareDownloadState.Failed(null)
             }
             _state.update { it.copy(firmware = next) }

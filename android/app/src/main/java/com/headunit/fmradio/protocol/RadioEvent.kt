@@ -52,11 +52,11 @@ sealed interface RadioEvent {
         val pty: Int,
     ) : RadioEvent
 
-    /** [state] is "start", "done", "cancelled" or "error". */
+    /** [state] is "start", "step" (now on [freqKhz] or freqKhz), "done", "cancelled" or "error". */
     data class Seek(val state: String, val freqKhz: Int?, val found: Boolean) : RadioEvent
 
-    /** [state] is "start", "done", "cancelled" or "error". */
-    data class Scan(val state: String, val count: Int) : RadioEvent
+    /** [state] is "start", "step" (now on [freqKhz] or freqKhz), "done", "cancelled" or "error". */
+    data class Scan(val state: String, val count: Int, val freqKhz: Int? = null) : RadioEvent
 
     data class Station(val freqKhz: Int, val levelDbuv: Float) : RadioEvent
 
@@ -131,7 +131,11 @@ object RadioEventParser {
                 freqKhz = if (j.has("freq")) j.optInt("freq") else null,
                 found = j.optBoolean("found"),
             )
-            "scan" -> RadioEvent.Scan(state = j.optString("state"), count = j.optInt("count"))
+            "scan" -> RadioEvent.Scan(
+                state = j.optString("state"),
+                count = j.optInt("count"),
+                freqKhz = j.optIntOrNull("freq"),
+            )
             "station" -> RadioEvent.Station(freqKhz = j.optInt("freq"), levelDbuv = j.optFloatOrNull("level") ?: 0f)
             "ok" -> RadioEvent.Ok(command = j.optString("cmd"), next = j.optIntOrNull("next"), chunk = j.optIntOrNull("chunk"))
             "err" -> RadioEvent.Error(command = j.optString("cmd"), message = j.optString("msg"), next = j.optIntOrNull("next"))

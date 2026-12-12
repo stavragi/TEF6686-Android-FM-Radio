@@ -40,12 +40,15 @@ internal fun UpdatesSection(
 
         when (val check = updates.check) {
             CheckState.Idle, CheckState.Checking -> Text(stringResource(R.string.upd_checking), style = type.dialogBody)
-            is CheckState.Failed -> UpdateRow(
-                text = stringResource(R.string.upd_check_failed, failureText(check.failure)),
-                color = colors.warning,
-                button = stringResource(R.string.upd_retry),
-                onClick = { actions.checkForUpdates(true) },
-            )
+            is CheckState.Failed -> {
+                UpdateRow(
+                    text = stringResource(R.string.upd_check_failed, failureText(check.failure)),
+                    color = colors.warning,
+                    button = stringResource(R.string.upd_retry),
+                    onClick = { actions.checkForUpdates(true) },
+                )
+                Detail(check.detail)
+            }
             is CheckState.Ready -> {
                 AppRow(updates, actions)
                 if (connected && updates.firmwareVersion != null) {
@@ -92,7 +95,8 @@ private fun AppRow(updates: UpdatesUi, actions: RadioActions) {
             button = stringResource(R.string.aux_allow),
             onClick = actions::allowAppInstalls,
         )
-        is AppInstallState.Failed -> UpdateRow(
+        is AppInstallState.Failed -> {
+            UpdateRow(
             text = stringResource(
                 R.string.upd_app_failed,
                 app.failure?.let { failureText(it) } ?: app.detail,
@@ -100,7 +104,9 @@ private fun AppRow(updates: UpdatesUi, actions: RadioActions) {
             color = colors.warning,
             button = stringResource(R.string.upd_retry),
             onClick = actions::installAppUpdate,
-        )
+            )
+            Detail(app.detail)
+        }
         AppInstallState.Idle -> when {
             latest == null -> Text(stringResource(R.string.upd_app_none), style = type.dialogBody)
             updates.appAvailable -> UpdateRow(
@@ -111,6 +117,14 @@ private fun AppRow(updates: UpdatesUi, actions: RadioActions) {
             )
             else -> Text(stringResource(R.string.upd_app_current, BuildConfig.VERSION_NAME), style = type.dialogBody)
         }
+    }
+}
+
+/** The technical reason, small, so it can be reported. */
+@Composable
+internal fun Detail(detail: String) {
+    if (detail.isNotBlank()) {
+        Text(detail, style = RadioTheme.typography.label, color = RadioTheme.colors.textSecondary)
     }
 }
 
@@ -130,6 +144,7 @@ private fun UpdateRow(text: String, color: Color, button: String, onClick: () ->
 internal fun failureText(failure: DownloadFailure): String = stringResource(
     when (failure) {
         DownloadFailure.NoConnection -> R.string.upd_fail_connection
+        DownloadFailure.Certificate -> R.string.upd_fail_certificate
         DownloadFailure.Server -> R.string.upd_fail_server
         DownloadFailure.Corrupt -> R.string.upd_fail_corrupt
     },

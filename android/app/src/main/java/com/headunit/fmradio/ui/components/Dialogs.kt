@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import android.os.Build
 import com.headunit.fmradio.BuildConfig
 import com.headunit.fmradio.R
 import com.headunit.fmradio.data.RadioActivity
@@ -133,7 +134,7 @@ fun MoreDialog(
                 )
 
                 Text(
-                    stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
+                    stringResource(R.string.app_version_android, BuildConfig.VERSION_NAME, Build.VERSION.RELEASE),
                     style = type.label,
                     color = colors.textSecondary,
                 )
@@ -175,6 +176,16 @@ private fun SignalSection(signal: SignalReading?) {
             },
             style = type.dialogBody,
         )
+        val offset = signal?.offsetKhz
+        val bandwidth = signal?.bandwidthKhz
+        if (offset != null && bandwidth != null) {
+            // A station far from 0 kHz offset means the tuner sits beside it (wrong clock or tuning).
+            Text(
+                stringResource(R.string.signal_tuning, offset, bandwidth.roundToInt()),
+                style = type.label,
+                color = colors.textSecondary,
+            )
+        }
         if (signal != null) {
             val limit = signalLimit(signal)
             Text(

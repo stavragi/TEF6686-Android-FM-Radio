@@ -64,6 +64,7 @@ This also happens after you've used another app that plays sound. It doesn't hap
 
 - **App:** **Download and install** downloads the APK, checks its size and SHA-256 against `updates.json`, and hands it to Android's installer, which asks you to confirm. The first time, Android asks you to allow FM Radio to install apps (**Allow** opens that page). Updates only install over an app signed with the same key: the APKs here are debug builds signed with the debug key of the PC that built them, so keep building on that PC (or keep `~/.android/debug.keystore`).
 - **Radio firmware:** **Get it** (or **Download** in the firmware dialog) downloads the `.bin`, checks it the same way, and shows it as the file to install. Then tap **Install** as usual.
+- Head units before Android 7.1.1 don't trust the certificate of GitHub's file server (Let's Encrypt). The app carries that root (`res/raw/isrg_root_x1.der`, ISRG Root X1, SHA-256 96BCEC06…DF08C6) and retries with it, for GitHub downloads only. When a check fails, the technical reason is shown under the message.
 - The address of `updates.json` is `UPDATE_MANIFEST_URL` in `app/build.gradle.kts`.
 
 ## Where to change things

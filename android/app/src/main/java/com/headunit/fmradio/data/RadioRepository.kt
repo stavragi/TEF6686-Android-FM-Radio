@@ -155,6 +155,8 @@ class RadioRepository(context: Context) : UpdateLink {
             is RadioEvent.Seek -> _state.update { s ->
                 if (e.state == "start") {
                     s.copy(activity = RadioActivity.Seeking, pi = "", ps = "", radioText = "", signalReadings = emptyList())
+                } else if (e.state == "step") {
+                    s.copy(freqKhz = e.freqKhz ?: s.freqKhz)
                 } else {
                     s.copy(activity = RadioActivity.Idle, freqKhz = e.freqKhz ?: s.freqKhz)
                 }
@@ -163,6 +165,8 @@ class RadioRepository(context: Context) : UpdateLink {
             is RadioEvent.Scan -> _state.update { s ->
                 if (e.state == "start") {
                     s.copy(activity = RadioActivity.Scanning)
+                } else if (e.state == "step") {
+                    s.copy(freqKhz = e.freqKhz ?: s.freqKhz)
                 } else {
                     s.copy(activity = RadioActivity.Idle)
                 }

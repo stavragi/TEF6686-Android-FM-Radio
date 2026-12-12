@@ -341,6 +341,9 @@ void Radio::advanceOp() {
     return;
   }
   opTunedAt_ = millis();
+  // Let the app show the frequency moving.
+  hostlink::event("{\"t\":\"%s\",\"state\":\"step\",\"freq\":%lu}", op_ == Op::Seek ? "seek" : "scan",
+                  static_cast<unsigned long>(opCurKhz_));
 }
 
 void Radio::pollOp() {

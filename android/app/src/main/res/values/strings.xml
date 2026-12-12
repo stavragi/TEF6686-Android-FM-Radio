@@ -58,7 +58,8 @@
     <string name="nxp_patch">Load the NXP tuner patch (test, off by default)</string>
     <string name="tuner_level">Tuner output level: %1$d dB</string>
     <string name="reconnect">Reconnect</string>
-    <string name="app_version">App version %1$s</string>
+    <string name="app_version_android">App version %1$s · Android %2$s</string>
+    <string name="signal_tuning">Tuning offset %1$.1f kHz · bandwidth %2$d kHz</string>
     <string name="device_info">Radio firmware %1$s · chip %2$s</string>
     <string name="close">Close</string>
 
@@ -142,6 +143,7 @@
     <string name="upd_fw_current">The radio firmware is up to date (%1$s).</string>
     <string name="upd_get">Get it</string>
     <string name="upd_fail_connection">no connection to GitHub. Check the head unit\'s internet.</string>
+    <string name="upd_fail_certificate">the secure connection to GitHub failed. Check the head unit\'s date and time.</string>
     <string name="upd_fail_server">GitHub didn\'t send the update information.</string>
     <string name="upd_fail_corrupt">the download was damaged. Try again in a few minutes.</string>
     <string name="fw_online">Firmware %1$s on GitHub</string>

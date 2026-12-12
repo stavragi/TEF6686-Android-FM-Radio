@@ -163,14 +163,17 @@ private fun OnlineChoice(state: FirmwareUi, actions: RadioActions) {
             )
             return
         }
-        is FirmwareDownloadState.Failed -> Text(
+        is FirmwareDownloadState.Failed -> {
+            Text(
             stringResource(
                 R.string.fw_online_failed,
                 download.failure?.let { failureText(it) } ?: stringResource(R.string.upd_fail_corrupt),
             ),
             style = type.label,
             color = colors.warning,
-        )
+            )
+            Detail(download.detail)
+        }
         FirmwareDownloadState.Ready -> return // shown below as the picked file
         FirmwareDownloadState.Idle -> Unit
     }
@@ -183,6 +186,18 @@ private fun OnlineChoice(state: FirmwareUi, actions: RadioActions) {
             onClick = actions::downloadFirmwareUpdate,
         )
         state.onlineCheck is CheckState.Checking -> Text(stringResource(R.string.upd_checking), style = type.label)
+        state.onlineCheck is CheckState.Failed -> {
+            val failed = state.onlineCheck as CheckState.Failed
+            Text(
+                stringResource(R.string.upd_check_failed, failureText(failed.failure)),
+                style = type.label,
+                color = colors.warning,
+            )
+            Detail(failed.detail)
+            OutlinedButton(onClick = { actions.checkForUpdates(true) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.upd_retry))
+            }
+        }
         else -> OutlinedButton(onClick = { actions.checkForUpdates(true) }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.fw_online_check))
         }
