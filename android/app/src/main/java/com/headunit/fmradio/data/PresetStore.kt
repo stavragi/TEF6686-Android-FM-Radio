@@ -14,6 +14,8 @@ data class Preset(
     val name: String,
     /** RDS programme ID when it was saved, or empty. */
     val pi: String = "",
+    /** Logo file name in filesDir/logos, or empty (see StationLogos). */
+    val logo: String = "",
 )
 
 /**
@@ -29,6 +31,12 @@ class PresetStore(context: Context, private val slotCount: Int) {
     fun save(slot: Int, preset: Preset) = update(slot, preset)
 
     fun clear(slot: Int) = update(slot, null)
+
+    /** Sets the logo of the preset in [slot], if it still holds [freqKhz]. */
+    fun setLogo(slot: Int, freqKhz: Int, logo: String) {
+        val preset = _presets.value.getOrNull(slot) ?: return
+        if (preset.freqKhz == freqKhz) update(slot, preset.copy(logo = logo))
+    }
 
     /** Changes the name shown on a saved preset. An empty name shows the frequency instead. */
     fun rename(slot: Int, name: String) {
@@ -52,7 +60,7 @@ class PresetStore(context: Context, private val slotCount: Int) {
         }
         return List(slotCount) { i ->
             val o = stored.optJSONObject(i) ?: return@List null
-            Preset(o.optInt("freq"), o.optString("name"), o.optString("pi")).takeIf { it.freqKhz > 0 }
+            Preset(o.optInt("freq"), o.optString("name"), o.optString("pi"), o.optString("logo")).takeIf { it.freqKhz > 0 }
         }
     }
 
@@ -60,7 +68,7 @@ class PresetStore(context: Context, private val slotCount: Int) {
         val array = JSONArray()
         list.forEach { p ->
             array.put(
-                p?.let { JSONObject().put("freq", it.freqKhz).put("name", it.name).put("pi", it.pi) }
+                p?.let { JSONObject().put("freq", it.freqKhz).put("name", it.name).put("pi", it.pi).put("logo", it.logo) }
                     ?: JSONObject.NULL,
             )
         }

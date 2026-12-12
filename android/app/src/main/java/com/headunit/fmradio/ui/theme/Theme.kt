@@ -45,6 +45,8 @@ data class RadioDimens(
     /** Options (gear) button in the station panel's top-left corner. */
     val settingsButtonSize: Dp = 44.dp,
     val settingsIconSize: Dp = 28.dp,
+    /** Station logo left of the frequency. */
+    val panelLogoSize: Dp = 96.dp,
     val panelPadding: Dp = 18.dp,
     val buttonHeight: Dp = 72.dp,
     val buttonGap: Dp = 8.dp,

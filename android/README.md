@@ -36,7 +36,7 @@ On the first run, plug in the XIAO. Android asks whether FM Radio may use the de
 | Tuning ruler | Tap to jump, or drag and let go to tune. The big frequency follows your finger |
 | Empty preset tile (+) | Saves the current station there |
 | Preset tile | Tunes to it |
-| Long-press a tile | Replace it with the current station, rename it, or clear it. An empty name shows just the frequency |
+| Long-press a tile | Replace it with the current station, rename it, change its logo, or clear it. An empty name shows just the frequency |
 | ⚙ (top left of the station panel) | Scan the band, mute, forced mono, tuner sound processing, NXP patch, updates from GitHub, tuner output level, AUX input, reconnect, app and firmware versions |
 | Back | Closes the radio, and the head unit leaves AUX. Home keeps the radio playing in the background |
 | ⚙ → Head unit audio input | Turn the automatic switch to AUX on or off, pick the head unit's AUX app, or switch now |
@@ -57,6 +57,21 @@ This also happens after you've used another app that plays sound. It doesn't hap
 - **If AUX doesn't always switch:** raise `settleMs` in `source/AuxSwitcher.kt` (`Timing`). That's how long the AUX app stays in front, 0.8 s by default.
 
 **Signal bars** (current station only): the level gives the bars, but noise and multipath can hold them back, so a strong station that sounds bad doesn't show full bars. The values are averaged over the last 3 seconds. ⚙ → Signal shows them live and says what holds the bars back. The thresholds are in `ui/LayoutConfig.kt`.
+
+## Station logos
+
+Saving a preset looks up the station's logo online (if the head unit has internet) and shows it on the tile and, while that station plays, left of the frequency. It matches the RDS name and the frequency against:
+
+- **e-radio.gr** and **live24.gr** (Greek stations; used when the head unit is in Greece, or Cyprus for e-radio),
+- **Wikidata** (logos from Wikimedia Commons),
+- **Radio Browser** (radio-browser.info, worldwide),
+- the **station's website** (its app icon), when one of those lists it.
+
+The country comes from the SIM or mobile network, else the time zone, else the language setting. Station lists are kept for a week (`cacheDir/logo-lists`), so a search makes a few small requests. Those sites see the request, but nothing about the user beyond the station searched for.
+
+If the first match is wrong: long-press the preset → **Station logo…**. It shows every logo found (tap one), **Search again** (after renaming the preset to the station's name, for example), **Image file…** to use a picture from the head unit, and **No logo**. Without an RDS name only the frequency is matched, so stations from other cities on the same frequency show up too.
+
+Logos are scaled to 256 px and stored in `filesDir/logos`; a dark logo with a see-through background gets a white one. The matching is in `data/logo/LogoText.kt` (unit-tested), the sources in `LogoDirectory.kt`.
 
 ## Updates from GitHub
 

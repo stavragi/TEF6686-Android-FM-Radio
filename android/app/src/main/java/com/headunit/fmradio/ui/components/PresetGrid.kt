@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -96,6 +97,29 @@ fun PresetTile(
                 tint = colors.textSecondary,
                 modifier = Modifier.size(dimens.buttonIconSize),
             )
+        } else if (preset.logoPath != null) {
+            // Logo on top, then name and frequency in small type.
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(dimens.tilePadding),
+            ) {
+                StationLogo(
+                    preset.logoPath,
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                )
+                Text(
+                    text = if (preset.name.isNotBlank()) "${preset.name} · ${preset.frequencyText}" else preset.frequencyText,
+                    style = type.presetFrequency,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
         } else {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

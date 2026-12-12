@@ -4,6 +4,7 @@ import android.app.Application
 import com.headunit.fmradio.data.PresetStore
 import com.headunit.fmradio.data.RadioRepository
 import com.headunit.fmradio.data.firmware.FirmwareManager
+import com.headunit.fmradio.data.logo.StationLogos
 import com.headunit.fmradio.data.update.UpdateManager
 import com.headunit.fmradio.source.AndroidHeadUnit
 import com.headunit.fmradio.source.AuxSwitcher
@@ -18,6 +19,7 @@ import kotlinx.coroutines.SupervisorJob
 class FmRadioApp : Application() {
     val repository: RadioRepository by lazy { RadioRepository(this) }
     val presets: PresetStore by lazy { PresetStore(this, LayoutConfig.PRESET_SLOTS) }
+    val logos: StationLogos by lazy { StationLogos(this, presets) }
     val firmware: FirmwareManager by lazy { FirmwareManager(this, repository) }
     val updates: UpdateManager by lazy { UpdateManager(this, firmware) }
     val aux: AuxSwitcher by lazy {

@@ -43,7 +43,7 @@ import com.headunit.fmradio.usb.LinkState
 import kotlin.math.roundToInt
 
 /**
- * Left-hand panel: options button, band (stereo, RDS) or connection problem, signal, frequency, station name, RadioText,
+ * Left-hand panel: options button, station logo, band (stereo, RDS) or connection problem, signal, frequency, station name, RadioText,
  * tuning ruler and the seek/step buttons.
  */
 @Composable
@@ -106,16 +106,27 @@ fun NowPlayingPanel(
 
         Spacer(Modifier.height(dimens.frequencyTopGap))
 
-        FitText(
-            text = Format.mhz(previewKhz ?: state.freqKhz),
-            style = type.frequency,
-            color = when {
-                previewKhz != null -> colors.accent
-                state.ready -> colors.textPrimary
-                else -> colors.textSecondary
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // The playing station's logo (from its preset) left of the frequency.
+            if (state.logoPath != null && previewKhz == null) {
+                StationLogo(
+                    state.logoPath,
+                    Modifier
+                        .size(dimens.panelLogoSize)
+                        .padding(end = 12.dp),
+                )
+            }
+            FitText(
+                text = Format.mhz(previewKhz ?: state.freqKhz),
+                style = type.frequency,
+                color = when {
+                    previewKhz != null -> colors.accent
+                    state.ready -> colors.textPrimary
+                    else -> colors.textSecondary
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
 
         Text(
             text = state.stationName,

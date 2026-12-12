@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.headunit.fmradio.ui.components.AuxAppDialog
 import com.headunit.fmradio.ui.components.AuxBlockedDialog
 import com.headunit.fmradio.ui.components.FirmwareDialog
+import com.headunit.fmradio.ui.components.LogoDialog
 import com.headunit.fmradio.ui.components.MoreDialog
 import com.headunit.fmradio.ui.components.NowPlayingPanel
 import com.headunit.fmradio.ui.components.PresetDialog
@@ -51,6 +52,7 @@ fun RadioScreen(
     var showFirmware by rememberSaveable { mutableStateOf(false) }
     var showAuxChooser by rememberSaveable { mutableStateOf(false) }
     var presetMenuSlot by remember { mutableStateOf<Int?>(null) }
+    var logoSlot by remember { mutableStateOf<Int?>(null) }
 
     Column(
         modifier
@@ -132,8 +134,21 @@ fun RadioScreen(
                 actions.clearPreset(slot)
                 presetMenuSlot = null
             },
+            onLogo = {
+                presetMenuSlot = null
+                logoSlot = slot
+            },
             onDismiss = { presetMenuSlot = null },
         )
+    }
+
+    logoSlot?.let { slot ->
+        val preset = state.presets.getOrNull(slot)
+        if (preset == null) {
+            logoSlot = null
+        } else {
+            LogoDialog(preset = preset, search = state.logoSearch, actions = actions, onDismiss = { logoSlot = null })
+        }
     }
 }
 

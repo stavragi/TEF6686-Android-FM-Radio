@@ -15,6 +15,8 @@ import com.headunit.fmradio.data.UserMessage
 import com.headunit.fmradio.data.firmware.FirmwareImage
 import com.headunit.fmradio.data.firmware.FirmwareManager
 import com.headunit.fmradio.data.firmware.FirmwareState
+import com.headunit.fmradio.data.logo.LogoSearchState
+import com.headunit.fmradio.data.logo.StationLogos
 import com.headunit.fmradio.data.update.UpdateManager
 import com.headunit.fmradio.data.update.UpdatesState
 import com.headunit.fmradio.source.AuxApp
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 class RadioViewModel(
     private val repository: RadioRepository,
@@ -38,13 +41,16 @@ class RadioViewModel(
     private val firmware: FirmwareManager,
     private val aux: AuxSwitcher,
     private val updates: UpdateManager,
+    private val logos: StationLogos,
 ) : ViewModel(), RadioActions {
 
     private val auxChoices = MutableStateFlow<List<AuxChoice>?>(null)
     private val auxUi = combine(aux.settings, aux.overlayAllowed, auxChoices, ::toAuxUi)
 
     val uiState: StateFlow<RadioUiState> =
-        combine(repository.state, presetStore.presets, firmware.state, auxUi, updates.state, ::toUiState)
+        combine(repository.state, presetStore.presets, firmware.state, auxUi, combine(updates.state, logos.search, ::Pair)) {
+            radio, presets, fw, aux, (upd, logo) -> toUiState(radio, presets, fw, aux, upd, logo, logos::file)
+        }
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
@@ -54,6 +60,8 @@ class RadioViewModel(
                     firmware.state.value,
                     toAuxUi(aux.settings.value, aux.overlayAllowed.value, auxChoices.value),
                     updates.state.value,
+                    logos.search.value,
+                    logos::file,
                 ),
             )
 
@@ -71,7 +79,12 @@ class RadioViewModel(
 
     override fun savePreset(slot: Int) {
         val radio = repository.state.value
-        presetStore.save(slot, Preset(freqKhz = radio.freqKhz, name = radio.ps.trim(), pi = radio.pi))
+        val old = presetStore.presets.value.getOrNull(slot)
+        // Saving the same station again keeps its logo (and doesn't search again).
+        val keepLogo = old?.takeIf { it.freqKhz == radio.freqKhz && it.logo.isNotEmpty() }?.logo.orEmpty()
+        val preset = Preset(freqKhz = radio.freqKhz, name = radio.ps.trim(), pi = radio.pi, logo = keepLogo)
+        presetStore.save(slot, preset)
+        if (keepLogo.isEmpty()) logos.autoFind(slot, preset)
     }
 
     override fun clearPreset(slot: Int) = presetStore.clear(slot)
@@ -141,11 +154,23 @@ class RadioViewModel(
 
     override fun downloadFirmwareUpdate() = updates.downloadFirmware()
 
+    override fun findLogos(slot: Int) = logos.find(slot)
+
+    override fun useLogo(slot: Int, index: Int) {
+        logos.search.value.candidates.getOrNull(index)?.let { logos.use(slot, it) }
+    }
+
+    override fun useLogoFile(slot: Int, uri: Uri) = logos.useFile(slot, uri)
+
+    override fun removeLogo(slot: Int) = logos.remove(slot)
+
+    override fun closeLogos() = logos.closeSearch()
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FmRadioApp
-                RadioViewModel(app.repository, app.presets, app.firmware, app.aux, app.updates)
+                RadioViewModel(app.repository, app.presets, app.firmware, app.aux, app.updates, app.logos)
             }
         }
     }
@@ -170,6 +195,8 @@ private fun toUiState(
     fw: FirmwareState,
     aux: AuxUi,
     upd: UpdatesState,
+    logo: LogoSearchState,
+    logoFile: (String) -> File?,
 ): RadioUiState = RadioUiState(
     link = radio.link,
     chipReady = radio.chipReady,
@@ -196,6 +223,7 @@ private fun toUiState(
                 frequencyText = Format.mhz(it.freqKhz),
                 freqKhz = it.freqKhz,
                 selected = it.freqKhz == radio.freqKhz,
+                logoPath = logoFile(it.logo)?.path,
             )
         }
     },
@@ -204,6 +232,15 @@ private fun toUiState(
     firmwareUpdate = toFirmwareUi(radio, fw, upd),
     aux = aux,
     updates = toUpdatesUi(radio, upd),
+    logoPath = presets.firstOrNull { it != null && it.freqKhz == radio.freqKhz && it.logo.isNotEmpty() }
+        ?.let { logoFile(it.logo)?.path },
+    logoSearch = LogoSearchUi(
+        slot = logo.slot,
+        searching = logo.searching,
+        candidates = logo.candidates.map { LogoCandidateUi(it.file.path, it.source.label, it.stationName) },
+        failed = logo.failed,
+        fileRejected = logo.fileRejected,
+    ),
 )
 
 private fun toFirmwareUi(radio: RadioState, fw: FirmwareState, upd: UpdatesState): FirmwareUi {

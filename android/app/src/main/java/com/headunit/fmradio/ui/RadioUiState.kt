@@ -45,6 +45,10 @@ data class RadioUiState(
     val chipVersion: String = "",
     val firmwareUpdate: FirmwareUi = FirmwareUi(),
     val updates: UpdatesUi = UpdatesUi(),
+    /** Logo of the station playing (its preset's), as a file path; null when none. */
+    val logoPath: String? = null,
+    /** The logo search for a preset's logo dialog. */
+    val logoSearch: LogoSearchUi = LogoSearchUi(),
     val aux: AuxUi = AuxUi(),
 ) {
     val connected: Boolean get() = link is LinkState.Connected
@@ -112,6 +116,20 @@ data class PresetUi(
     val frequencyText: String,
     val freqKhz: Int,
     val selected: Boolean,
+    /** Logo file path, or null. */
+    val logoPath: String? = null,
+)
+
+/** One logo offered in the logo dialog. */
+data class LogoCandidateUi(val path: String, val source: String, val stationName: String)
+
+data class LogoSearchUi(
+    /** The preset slot the search is for; -1 when none ran. */
+    val slot: Int = -1,
+    val searching: Boolean = false,
+    val candidates: List<LogoCandidateUi> = emptyList(),
+    val failed: Boolean = false,
+    val fileRejected: Boolean = false,
 )
 
 /** What the user can do on the screen. Implemented by [RadioViewModel]. */
@@ -175,6 +193,14 @@ interface RadioActions {
 
     /** Downloads the firmware from GitHub into the firmware dialog. */
     fun downloadFirmwareUpdate()
+
+    /** Looks for logos for the preset in [slot] (all sources). */
+    fun findLogos(slot: Int)
+    /** Uses candidate [index] of the last search. */
+    fun useLogo(slot: Int, index: Int)
+    fun useLogoFile(slot: Int, uri: Uri)
+    fun removeLogo(slot: Int)
+    fun closeLogos()
 }
 
 /** Does nothing. Used by previews. */
@@ -210,4 +236,9 @@ object NoRadioActions : RadioActions {
     override fun installAppUpdate() = Unit
     override fun allowAppInstalls() = Unit
     override fun downloadFirmwareUpdate() = Unit
+    override fun findLogos(slot: Int) = Unit
+    override fun useLogo(slot: Int, index: Int) = Unit
+    override fun useLogoFile(slot: Int, uri: Uri) = Unit
+    override fun removeLogo(slot: Int) = Unit
+    override fun closeLogos() = Unit
 }

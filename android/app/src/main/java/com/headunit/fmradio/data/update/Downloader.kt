@@ -56,6 +56,13 @@ object Downloader {
         extraTrust = context.socketFactory
     }
 
+    /** Reads a whole response into memory (station lists, web pages, logo images). */
+    fun fetchBytes(url: String, maxBytes: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        download(url, maxBytes.toLong(), out) { _, _ -> }
+        return out.toByteArray()
+    }
+
     /** Reads a small text file such as updates.json. */
     fun fetchText(url: String, maxBytes: Int = 64 * 1024): String {
         val out = ByteArrayOutputStream()

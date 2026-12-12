@@ -31,13 +31,14 @@ import com.headunit.fmradio.ui.LayoutConfig
 import com.headunit.fmradio.ui.PresetUi
 import com.headunit.fmradio.ui.theme.RadioTheme
 
-/** Long-press menu for a preset tile: save the current station here, rename it, or clear it. */
+/** Long-press menu for a preset tile: save the current station here, rename it, change its logo, or clear it. */
 @Composable
 fun PresetDialog(
     preset: PresetUi?,
     onSave: () -> Unit,
     onRename: (name: String) -> Unit,
     onClear: () -> Unit,
+    onLogo: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = RadioTheme.colors
@@ -80,6 +81,9 @@ fun PresetDialog(
                         OutlinedButton(onClick = { renaming = true }, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.preset_rename))
                         }
+                        OutlinedButton(onClick = onLogo, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.preset_logo))
+                        }
                         OutlinedButton(onClick = onClear, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.preset_clear))
                         }
@@ -118,6 +122,7 @@ private fun PresetDialogPreview() {
             onSave = {},
             onRename = {},
             onClear = {},
+            onLogo = {},
             onDismiss = {},
         )
     }
