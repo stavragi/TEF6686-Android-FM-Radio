@@ -24,15 +24,30 @@ class AuxSwitcherTest {
         var opened = 0
         var broughtBack = 0
         var overlaySettingsOpened = 0
+
+        /** The picture of the radio is on screen. */
+        var covered = false
+
+        /** The picture was up when the AUX app opened. */
+        var auxOpenedUnderCover = false
         override fun launchableApps() = apps
         override fun openAuxApp(app: AuxApp): Boolean {
             opened++
+            auxOpenedUnderCover = covered
             return true
         }
         override fun bringRadioBack() {
             broughtBack++
         }
         override fun canComeBackByItself() = overlayAllowed
+        override fun canDrawOverlays() = overlayAllowed
+        override suspend fun showCover(): Boolean {
+            covered = overlayAllowed
+            return covered
+        }
+        override fun hideCover() {
+            covered = false
+        }
         override fun openOverlaySettings() {
             overlaySettingsOpened++
         }
@@ -170,6 +185,53 @@ class AuxSwitcherTest {
         runCurrent()
         assertEquals(2, head.opened)
         assertFalse(aux.settings.value.returnBlocked)
+    }
+
+    @Test
+    fun hidesTheAuxAppBehindAPictureOfTheRadio() = runTest {
+        val head = FakeHeadUnit(overlayAllowed = true)
+        val aux = switcher(head)
+        roundTrip(aux)
+        assertTrue(head.auxOpenedUnderCover)
+        assertTrue(head.covered) // still covered while the radio comes back
+
+        aux.radioShown()
+        runCurrent()
+        assertTrue(head.covered) // until the radio has drawn itself
+        advanceTimeBy(t.coverHoldMs + 1)
+        assertFalse(head.covered)
+    }
+
+    @Test
+    fun neverLeavesThePictureUpWhenTheWayBackIsBlocked() = runTest {
+        val head = FakeHeadUnit(overlayAllowed = true)
+        val aux = switcher(head)
+        roundTrip(aux) // the radio never comes back
+        assertTrue(head.covered)
+        advanceTimeBy(t.returnTimeoutMs + 1)
+        assertFalse(head.covered)
+        assertTrue(aux.settings.value.blockedWithOverlay)
+    }
+
+    @Test
+    fun takesThePictureAwayWhenTheAuxAppDoesNotOpen() = runTest {
+        val head = FakeHeadUnit(overlayAllowed = true)
+        val aux = switcher(head)
+        aux.radioShown()
+        advanceTimeBy(t.startDelayMs + 1)
+        assertTrue(head.covered)
+        advanceTimeBy(t.openTimeoutMs + 1) // the radio never left the front
+        assertFalse(head.covered)
+    }
+
+    @Test
+    fun switchesInSightWithoutPermission() = runTest {
+        val head = FakeHeadUnit(overlayAllowed = false)
+        val aux = switcher(head)
+        roundTrip(aux)
+        assertEquals(1, head.opened)
+        assertFalse(head.auxOpenedUnderCover)
+        assertFalse(aux.overlayAllowed.value)
     }
 
     @Test

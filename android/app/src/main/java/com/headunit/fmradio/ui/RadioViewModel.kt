@@ -38,9 +38,10 @@ class RadioViewModel(
 ) : ViewModel(), RadioActions {
 
     private val auxChoices = MutableStateFlow<List<AuxChoice>?>(null)
+    private val auxUi = combine(aux.settings, aux.overlayAllowed, auxChoices, ::toAuxUi)
 
     val uiState: StateFlow<RadioUiState> =
-        combine(repository.state, presetStore.presets, firmware.state, aux.settings, auxChoices, ::toUiState)
+        combine(repository.state, presetStore.presets, firmware.state, auxUi, ::toUiState)
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
@@ -48,8 +49,7 @@ class RadioViewModel(
                     repository.state.value,
                     presetStore.presets.value,
                     firmware.state.value,
-                    aux.settings.value,
-                    auxChoices.value,
+                    toAuxUi(aux.settings.value, aux.overlayAllowed.value, auxChoices.value),
                 ),
             )
 
@@ -71,6 +71,9 @@ class RadioViewModel(
     }
 
     override fun clearPreset(slot: Int) = presetStore.clear(slot)
+
+    override fun renamePreset(slot: Int, name: String) =
+        presetStore.rename(slot, name.trim().take(LayoutConfig.PRESET_NAME_MAX_LENGTH))
 
     override fun scan() = repository.scan()
 
@@ -125,12 +128,21 @@ class RadioViewModel(
 /** First protocol version that accepts firmware updates (FWBEGIN...). */
 private const val PROTOCOL_FIRMWARE_UPDATE = 2
 
+private fun toAuxUi(aux: AuxSettings, overlayAllowed: Boolean, choices: List<AuxChoice>?) = AuxUi(
+    autoSwitch = aux.autoSwitch && aux.app != null,
+    appName = aux.app?.label,
+    askForApp = aux.app == null && !aux.appAsked,
+    hidesAuxScreen = overlayAllowed,
+    blocked = aux.returnBlocked,
+    explainBlocked = aux.explainBlocked,
+    choices = choices,
+)
+
 private fun toUiState(
     radio: RadioState,
     presets: List<Preset?>,
     fw: FirmwareState,
-    aux: AuxSettings,
-    auxChoices: List<AuxChoice>?,
+    aux: AuxUi,
 ): RadioUiState = RadioUiState(
     link = radio.link,
     chipReady = radio.chipReady,
@@ -161,14 +173,7 @@ private fun toUiState(
     firmware = radio.firmware,
     chipVersion = radio.chipVersion,
     firmwareUpdate = toFirmwareUi(radio, fw),
-    aux = AuxUi(
-        autoSwitch = aux.autoSwitch && aux.app != null,
-        appName = aux.app?.label,
-        askForApp = aux.app == null && !aux.appAsked,
-        blocked = aux.returnBlocked,
-        explainBlocked = aux.explainBlocked,
-        choices = auxChoices,
-    ),
+    aux = aux,
 )
 
 private fun toFirmwareUi(radio: RadioState, fw: FirmwareState): FirmwareUi {

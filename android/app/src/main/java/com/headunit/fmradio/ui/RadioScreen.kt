@@ -125,6 +125,10 @@ fun RadioScreen(
                 actions.savePreset(slot)
                 presetMenuSlot = null
             },
+            onRename = { name ->
+                actions.renamePreset(slot, name)
+                presetMenuSlot = null
+            },
             onClear = {
                 actions.clearPreset(slot)
                 presetMenuSlot = null

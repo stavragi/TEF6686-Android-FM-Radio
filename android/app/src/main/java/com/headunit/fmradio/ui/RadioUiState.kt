@@ -65,6 +65,8 @@ data class AuxUi(
     val appName: String? = null,
     /** No AUX app was found by itself: ask which one it is. */
     val askForApp: Boolean = false,
+    /** Allowed to "display over other apps", so the AUX app opens out of sight. */
+    val hidesAuxScreen: Boolean = false,
     /** Android stopped the radio from coming back from the AUX app, and that isn't fixed yet. */
     val blocked: Boolean = false,
     /** Explain [blocked] in a dialog. */
@@ -90,6 +92,9 @@ interface RadioActions {
     fun selectPreset(slot: Int)
     fun savePreset(slot: Int)
     fun clearPreset(slot: Int)
+
+    /** Changes the name on a saved preset; empty shows the frequency. */
+    fun renamePreset(slot: Int, name: String)
     fun scan()
     fun stopScan()
     fun setMute(on: Boolean)
@@ -136,6 +141,7 @@ object NoRadioActions : RadioActions {
     override fun selectPreset(slot: Int) = Unit
     override fun savePreset(slot: Int) = Unit
     override fun clearPreset(slot: Int) = Unit
+    override fun renamePreset(slot: Int, name: String) = Unit
     override fun scan() = Unit
     override fun stopScan() = Unit
     override fun setMute(on: Boolean) = Unit

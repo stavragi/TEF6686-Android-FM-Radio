@@ -30,6 +30,12 @@ class PresetStore(context: Context, private val slotCount: Int) {
 
     fun clear(slot: Int) = update(slot, null)
 
+    /** Changes the name shown on a saved preset. An empty name shows the frequency instead. */
+    fun rename(slot: Int, name: String) {
+        val preset = _presets.value.getOrNull(slot) ?: return
+        update(slot, preset.copy(name = name))
+    }
+
     private fun update(slot: Int, preset: Preset?) {
         val list = _presets.value.toMutableList()
         if (slot !in list.indices) return

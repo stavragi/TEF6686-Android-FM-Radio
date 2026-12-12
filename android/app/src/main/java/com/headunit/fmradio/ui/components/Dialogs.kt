@@ -25,7 +25,6 @@ import com.headunit.fmradio.R
 import com.headunit.fmradio.data.RadioActivity
 import com.headunit.fmradio.ui.AuxUi
 import com.headunit.fmradio.ui.LayoutConfig
-import com.headunit.fmradio.ui.PresetUi
 import com.headunit.fmradio.ui.RadioActions
 import com.headunit.fmradio.ui.RadioUiState
 import com.headunit.fmradio.ui.theme.RadioTheme
@@ -153,12 +152,17 @@ private fun AuxSection(
         OutlinedButton(onClick = onSwitchNow, enabled = hasApp, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.aux_switch_now))
         }
-        if (aux.blocked) {
+        val hint = when {
+            aux.blocked -> stringResource(R.string.aux_blocked_short)
+            hasApp && !aux.hidesAuxScreen -> stringResource(R.string.aux_hide_hint)
+            else -> null
+        }
+        if (hint != null) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(R.string.aux_blocked_short),
+                    hint,
                     style = type.label,
-                    color = colors.warning,
+                    color = if (aux.blocked) colors.warning else colors.textSecondary,
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = actions::allowComingBack) { Text(stringResource(R.string.aux_allow)) }
@@ -173,41 +177,4 @@ private fun SettingSwitch(label: String, checked: Boolean, enabled: Boolean, onC
         Text(label, style = RadioTheme.typography.dialogBody, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
-}
-
-/** Long-press menu for a preset tile. */
-@Composable
-fun PresetDialog(
-    preset: PresetUi?,
-    onSave: () -> Unit,
-    onClear: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val colors = RadioTheme.colors
-    val title = when {
-        preset == null -> stringResource(R.string.preset_empty)
-        preset.name.isNotBlank() -> "${preset.name} · ${preset.frequencyText}"
-        else -> preset.frequencyText
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = colors.panel,
-        titleContentColor = colors.textPrimary,
-        textContentColor = colors.textPrimary,
-        title = { Text(title) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onSave, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.preset_save_here))
-                }
-                if (preset != null) {
-                    OutlinedButton(onClick = onClear, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.preset_clear))
-                    }
-                }
-            }
-        },
-    )
 }

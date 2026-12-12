@@ -32,6 +32,11 @@
     <string name="preset_empty">Empty preset</string>
     <string name="preset_save_here">Save current station here</string>
     <string name="preset_clear">Clear preset</string>
+    <string name="preset_rename">Rename</string>
+    <string name="preset_rename_title">Name for %1$s</string>
+    <string name="preset_name_label">Name on the tile</string>
+    <string name="preset_name_hint">Leave empty to show only the frequency</string>
+    <string name="save">Save</string>
     <string name="cancel">Cancel</string>
 
     <!-- More options dialog -->
@@ -54,6 +59,7 @@
     <string name="aux_choose">Choose</string>
     <string name="aux_switch_now">Switch to AUX now</string>
     <string name="aux_blocked_short">Android didn\'t let the radio come back from the AUX app.</string>
+    <string name="aux_hide_hint">To keep the AUX screen out of sight while switching, allow FM Radio to \"Display over other apps\".</string>
     <string name="aux_allow">Allow</string>
     <string name="aux_chooser_title">Which app switches to AUX?</string>
     <string name="aux_chooser_text">Pick the app you open to hear the AUX input. The radio opens it for a moment each time it comes to the front, then comes back.</string>

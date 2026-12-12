@@ -9,6 +9,9 @@ object LayoutConfig {
     const val PRESET_ROWS = 3
     const val PRESET_SLOTS = PRESET_COLUMNS * PRESET_ROWS
 
+    // Longest name you can type for a preset. Longer names are cut short with "…" on the tile.
+    const val PRESET_NAME_MAX_LENGTH = 20
+
     // Width split between the station panel (left) and the preset grid (right).
     const val NOW_PLAYING_WEIGHT = 2f
     const val PRESET_GRID_WEIGHT = 3f

@@ -25,6 +25,18 @@ interface HeadUnit {
      */
     fun canComeBackByItself(): Boolean
 
+    /** The user allowed the radio to "display over other apps", so it can cover the AUX app's screen. */
+    fun canDrawOverlays(): Boolean
+
+    /**
+     * Lays a still picture of the radio screen over everything, so the AUX app
+     * opens out of sight. False if it can't (no permission, screen not ready).
+     */
+    suspend fun showCover(): Boolean
+
+    /** Takes the picture away. Safe to call when there is none. */
+    fun hideCover()
+
     /** Opens the "display over other apps" setting for this app. */
     fun openOverlaySettings()
 }
@@ -32,7 +44,9 @@ interface HeadUnit {
 /**
  * Switches the head unit's audio to its AUX input each time the radio comes to
  * the front, the way it's done by hand: open the head unit's own AUX app, give
- * it a moment to switch the input, then come back to the radio.
+ * it a moment to switch the input, then come back to the radio. When allowed to
+ * "display over other apps", a still picture of the radio covers the screen
+ * meanwhile, so the AUX app isn't seen.
  *
  * Call [radioShown] from the activity's onStart and [radioHidden] from its
  * onStop. Call everything on the main thread.
@@ -54,6 +68,8 @@ class AuxSwitcher(
         val openTimeoutMs: Long = 4_000,
         /** If the radio isn't back by then, Android blocked it. */
         val returnTimeoutMs: Long = 2_500,
+        /** Keep the picture up this long after the radio is back, until it has drawn itself. */
+        val coverHoldMs: Long = 250,
         /** While [holdOff] is true: check this often, for at most [holdOffMaxMs]. */
         val holdOffPollMs: Long = 500,
         val holdOffMaxMs: Long = 20_000,
@@ -78,8 +94,14 @@ class AuxSwitcher(
     private val _settings = MutableStateFlow(store.load())
     val settings: StateFlow<AuxSettings> = _settings.asStateFlow()
 
+    private val _overlayAllowed = MutableStateFlow(headUnit.canDrawOverlays())
+
+    /** The radio may "display over other apps", so the AUX app is switched out of sight. */
+    val overlayAllowed: StateFlow<Boolean> = _overlayAllowed.asStateFlow()
+
     private var phase = Phase.Idle
     private var job: Job? = null
+    private var uncoverJob: Job? = null
     private var skipNextShow = false
 
     init {
@@ -93,10 +115,13 @@ class AuxSwitcher(
 
     /** The radio screen came to the front. */
     fun radioShown() {
+        // May have changed in Settings while the radio was away.
+        _overlayAllowed.value = headUnit.canDrawOverlays()
         when (phase) {
             Phase.Returning -> {
                 // Back from the AUX app: the round trip worked.
                 stop()
+                uncover(timing.coverHoldMs)
                 if (_settings.value.returnBlocked) {
                     update { it.copy(returnBlocked = false, blockedWithOverlay = false, explainBlocked = false) }
                 }
@@ -105,6 +130,7 @@ class AuxSwitcher(
             // The user came back before the radio did.
             Phase.Opening, Phase.Away -> {
                 stop()
+                uncover(timing.coverHoldMs)
                 return
             }
             Phase.Waiting -> return
@@ -128,7 +154,10 @@ class AuxSwitcher(
         }
         when (phase) {
             // The user left before the AUX app opened.
-            Phase.Waiting -> stop()
+            Phase.Waiting -> {
+                stop()
+                uncover(0)
+            }
             Phase.Opening -> {
                 job?.cancel()
                 phase = Phase.Away
@@ -188,14 +217,21 @@ class AuxSwitcher(
                 waited += timing.holdOffPollMs
             }
             val app = _settings.value.app
-            if (holdOff() || app == null || !headUnit.openAuxApp(app)) {
+            if (holdOff() || app == null) {
                 phase = Phase.Idle
+                return@launch
+            }
+            cover()
+            if (!headUnit.openAuxApp(app)) {
+                phase = Phase.Idle
+                uncover(0)
                 return@launch
             }
             phase = Phase.Opening
             delay(timing.openTimeoutMs)
-            // The AUX app never covered the radio (maybe it only shows a small window). Nothing to undo.
+            // The AUX app never covered the radio (maybe it only shows a small window).
             phase = Phase.Idle
+            uncover(0)
         }
     }
 
@@ -204,8 +240,23 @@ class AuxSwitcher(
         headUnit.bringRadioBack()
         delay(timing.returnTimeoutMs)
         phase = Phase.Idle
+        uncover(0)
         val withOverlay = headUnit.canComeBackByItself()
         update { it.copy(returnBlocked = true, blockedWithOverlay = withOverlay, explainBlocked = true) }
+    }
+
+    private suspend fun cover() {
+        uncoverJob?.cancel()
+        if (headUnit.canDrawOverlays()) headUnit.showCover()
+    }
+
+    /** Takes the picture of the radio away after [afterMs]. */
+    private fun uncover(afterMs: Long) {
+        uncoverJob?.cancel()
+        uncoverJob = scope.launch {
+            delay(afterMs)
+            headUnit.hideCover()
+        }
     }
 
     private fun stop() {

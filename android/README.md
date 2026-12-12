@@ -36,7 +36,7 @@ On the first run, plug in the XIAO. Android asks whether FM Radio may use the de
 | Tuning ruler | Tap to jump, or drag and let go to tune. The big frequency follows your finger |
 | Empty preset tile (+) | Saves the current station there |
 | Preset tile | Tunes to it |
-| Long-press a tile | Replace it with the current station, or clear it |
+| Long-press a tile | Replace it with the current station, rename it, or clear it. An empty name shows just the frequency |
 | ⋮ (top right) | Scan the band, mute, forced mono, tuner output level, AUX input, reconnect, firmware info |
 | ⋮ → Head unit audio input | Turn the automatic switch to AUX on or off, pick the head unit's AUX app, or switch now |
 | ⋮ → Firmware update | Install a XIAO firmware `.bin` file from storage, or the firmware built into the app if it has one. The button says "update available" when the app holds a newer version |
@@ -50,7 +50,8 @@ The radio's sound reaches the head unit through its AUX input, and the head unit
 This also happens after you've used another app that plays sound. It doesn't happen when you come back from the app's own file picker.
 
 - **Which app:** the app looks for one called "AUX", "AUX IN", "AV IN" or similar. If it can't tell, it asks once. Change it in ⋮ → Head unit audio input.
-- **Android 10 and newer:** these may stop an app from coming back to the front by itself. If that happens, the radio stays on the AUX app once; when you return to the radio, it explains how to fix it. The fix is to allow FM Radio to **Display over other apps** (Settings → Apps → Special access). The app doesn't draw anything over other apps; Android uses this permission to decide which apps may come back to the front.
+- **Hiding the AUX screen:** allow FM Radio to **Display over other apps** (⋮ → Head unit audio input → Allow, or Settings → Apps → Special access). While switching, the app then covers the screen with a still picture of the radio, so the AUX app is never seen. Taps during that second are ignored. The picture is removed when the radio is back, or after 8 seconds at most.
+- **Android 10 and newer:** these may stop an app from coming back to the front by itself. If that happens, the radio stays on the AUX app once; when you return to the radio, it explains how to fix it. The same **Display over other apps** permission fixes it.
 - **If AUX doesn't always switch:** raise `settleMs` in `source/AuxSwitcher.kt` (`Timing`). That's how long the AUX app stays in front, 0.8 s by default.
 
 Preset signal bars fill in after a band scan (⋮ → Scan band). The current station's bars update live.
@@ -60,9 +61,9 @@ Preset signal bars fill in after a band scan (⋮ → Scan band). The current st
 | To change… | Edit |
 |---|---|
 | Colours, text sizes, button sizes, spacing, the ruler-to-button gap | `ui/theme/Theme.kt` |
-| Preset grid size, left/right width split, signal-bar thresholds, ruler labels, clock on/off | `ui/LayoutConfig.kt` |
+| Preset grid size, longest preset name, left/right width split, signal-bar thresholds, ruler labels, clock on/off | `ui/LayoutConfig.kt` |
 | Where blocks sit on the screen | `ui/RadioScreen.kt` (one function) |
-| One block's look | its file in `ui/components/`: `StatusBar`, `NowPlayingPanel`, `TuningRuler`, `SeekControls`, `SignalBars`, `PresetGrid`, `Dialogs`, `FirmwareDialog`, `AuxDialogs` |
+| One block's look | its file in `ui/components/`: `StatusBar`, `NowPlayingPanel`, `TuningRuler`, `SeekControls`, `SignalBars`, `PresetGrid`, `PresetDialog`, `Dialogs`, `FirmwareDialog`, `AuxDialogs` |
 | How the AUX app is recognised; AUX timing | `source/AuxApps.kt`; `source/AuxSwitcher.kt` (`Timing`) |
 | Which firmware files are accepted, chunk size, timeouts | `data/firmware/FirmwareImage.kt`, `data/firmware/FirmwareUpdater.kt` (`Timing`) |
 | Icons | `ui/theme/RadioIcons.kt` |
@@ -99,5 +100,5 @@ usb/         UsbRadioLink + CdcAcmPort (finds the XIAO, permission, serial port)
 - Unit tests (`.\gradlew.bat testDebugUnitTest`) cover:
   - the firmware file checks;
   - the update transfer against a simulated XIAO: lost replies, a damaged file, rollback, a XIAO that doesn't come back, and cancelling;
-  - the AUX switching: the round trip, a blocked way back, the USB permission dialog, and recognising the AUX app.
-- 0.2.0 runs on the head unit. The AUX switching (0.3.0) hasn't been tried on it yet.
+  - the AUX switching: the round trip, hiding the AUX app, a blocked way back, the USB permission dialog, and recognising the AUX app.
+- 0.3.0 runs on the head unit: the switch to AUX works there. Hiding the AUX screen and renaming presets (0.3.1) haven't been tried on it yet.
