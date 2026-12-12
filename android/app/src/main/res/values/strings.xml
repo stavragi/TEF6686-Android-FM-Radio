@@ -55,7 +55,9 @@
     <string name="mute">Mute</string>
     <string name="forced_mono">Forced mono</string>
     <string name="sound_processing">Tuner sound processing (softer hiss and clicks)</string>
-    <string name="nxp_patch">Load the NXP tuner patch (test, off by default)</string>
+    <string name="nxp_patch">NXP tuner patch (test, off by default)</string>
+    <string name="patch_off">Off</string>
+    <string name="patch_auto">Automatic</string>
     <string name="tuner_level">Tuner output level: %1$d dB</string>
     <string name="reconnect">Reconnect</string>
     <string name="app_version_android">App version %1$s · Android %2$s</string>

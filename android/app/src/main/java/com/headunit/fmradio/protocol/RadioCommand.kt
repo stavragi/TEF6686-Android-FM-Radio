@@ -49,9 +49,12 @@ sealed interface RadioCommand {
         override val line: String get() = "DSP ${if (on) 1 else 0}"
     }
 
-    /** Load the NXP patch into the tuner (saved); the XIAO restarts the chip. Firmware 0.3.2 and newer. */
-    data class Patch(val on: Boolean) : RadioCommand {
-        override val line: String get() = "PATCH ${if (on) 1 else 0}"
+    /**
+     * NXP patch setting (saved); the XIAO restarts the chip. 0 off, 1 automatic (0.3.2 and newer),
+     * 102 or 205 forced (0.3.5 and newer).
+     */
+    data class Patch(val mode: Int) : RadioCommand {
+        override val line: String get() = "PATCH $mode"
     }
 
     /** Starts a firmware update: file size in bytes and MD5 of the whole file (32 hex characters). */

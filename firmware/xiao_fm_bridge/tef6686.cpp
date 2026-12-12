@@ -289,6 +289,7 @@ bool Tef6686::loadPatch(uint16_t version) {
   if (!loadBlob(lut, lutLen)) return false;
   if (!rawWrite(kInitClear, sizeof(kInitClear))) return false;
   patchLoaded_ = true;
+  patchVersion_ = version;
   return true;
 #else
   (void)version;

@@ -34,8 +34,10 @@ data class RadioUiState(
     val mono: Boolean = false,
     /** Tuner sound processing; null hides the switch (firmware older than 0.3.0). */
     val dsp: Boolean? = null,
-    /** NXP patch setting; null hides the switch (firmware older than 0.3.2). */
-    val patchOn: Boolean? = null,
+    /** NXP patch setting (0 off, 1 automatic, 102 or 205); null hides it (firmware older than 0.3.2). */
+    val patchMode: Int? = null,
+    /** Offer forcing patch 102 or 205 (firmware 0.3.5 and newer). */
+    val patchForcing: Boolean = false,
     val volumeDb: Int = 0,
     /** Always [LayoutConfig.PRESET_SLOTS] long; null means an empty slot. */
     val presets: List<PresetUi?> = List(LayoutConfig.PRESET_SLOTS) { null },
@@ -128,7 +130,7 @@ interface RadioActions {
     fun setMute(on: Boolean)
     fun setMono(on: Boolean)
     fun setSoundProcessing(on: Boolean)
-    fun setPatch(on: Boolean)
+    fun setPatch(mode: Int)
     fun setVolume(db: Int)
     fun reconnect()
 
@@ -189,7 +191,7 @@ object NoRadioActions : RadioActions {
     override fun setMute(on: Boolean) = Unit
     override fun setMono(on: Boolean) = Unit
     override fun setSoundProcessing(on: Boolean) = Unit
-    override fun setPatch(on: Boolean) = Unit
+    override fun setPatch(mode: Int) = Unit
     override fun setVolume(db: Int) = Unit
     override fun reconnect() = Unit
     override fun checkFirmwareFile(uri: Uri) = Unit

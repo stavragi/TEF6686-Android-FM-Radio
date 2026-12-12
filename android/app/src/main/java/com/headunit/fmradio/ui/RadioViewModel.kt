@@ -89,7 +89,7 @@ class RadioViewModel(
 
     override fun setSoundProcessing(on: Boolean) = repository.setSoundProcessing(on)
 
-    override fun setPatch(on: Boolean) = repository.setPatch(on)
+    override fun setPatch(mode: Int) = repository.setPatch(mode)
 
     override fun setVolume(db: Int) = repository.setVolume(db)
 
@@ -185,7 +185,8 @@ private fun toUiState(
     mute = radio.mute,
     mono = radio.mono,
     dsp = radio.dsp,
-    patchOn = radio.patchOn,
+    patchMode = radio.patchMode,
+    patchForcing = radio.patchForcing,
     volumeDb = radio.volumeDb,
     presets = presets.mapIndexed { slot, preset ->
         preset?.let {

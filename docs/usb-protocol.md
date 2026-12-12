@@ -34,7 +34,7 @@ Plain text, one per line. Command names are case-insensitive.
 | `MUTE 0\|1` | `MUTE 1` | Mutes or unmutes the tuner output |
 | `MONO 0\|1` | `MONO 1` | Forces mono reception (helps weak stations) |
 | `DSP 0\|1` | `DSP 1` | Tuner sound processing: noise blanker, multipath suppression, channel equalizer, soft mute and high cut (firmware 0.3.0+, on by default, saved). Values in `config.h` |
-| `PATCH 0\|1` | `PATCH 0` | Load the NXP patch at chip start (firmware 0.3.2+, off by default, saved). Restarts the chip right away; `info` then shows `patch` (loaded) and `patch_on` (setting) |
+| `PATCH 0\|1\|102\|205` | `PATCH 0` | NXP patch at chip start (saved, off by default): 0 off, 1 the version matching the chip (0.3.2+), 102 or 205 forced (0.3.5+). Restarts the chip right away; `info` then shows `patch` (loaded), `patch_on` (setting not 0), `patch_mode` and `patch_ver` (loaded version, 0 = none; 0.3.5+) |
 | `HELP` | `HELP` | Lists the commands |
 | `FWBEGIN`, `FWDATA`, `FWEND`, `FWABORT` | | Firmware update, see [Firmware update](#firmware-update) |
 
@@ -76,7 +76,7 @@ While `ready` is false, the XIAO retries every 2 seconds.
 
 ```json
 {"t":"info","fw":"0.2.0","proto":2,"ready":true,"chip_state":3,"device":"0906","hw":"0102","sw":"0205",
- "xtal":12000000,"patch":false,"min":87500,"max":108000,"step":100,"freq":101800,"vol":0,"mute":false,"mono":false,"dsp":true,"patch_on":false}
+ "xtal":12000000,"patch":false,"min":87500,"max":108000,"step":100,"freq":101800,"vol":0,"mute":false,"mono":false,"dsp":true,"patch_on":false,"patch_mode":0,"patch_ver":0}
 ```
 
 `device`, `hw` and `sw` are the chip's identification words in hex (`0000` when the chip isn't ready).

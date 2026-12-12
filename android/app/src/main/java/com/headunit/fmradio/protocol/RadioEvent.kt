@@ -24,8 +24,12 @@ sealed interface RadioEvent {
         val dsp: Boolean? = null,
         /** The NXP patch was loaded into the tuner chip. */
         val patch: Boolean = false,
-        /** The patch setting; null when the firmware is older than 0.3.2. */
-        val patchOn: Boolean? = null,
+        /** Patch setting: 0 off, 1 automatic, 102 or 205 forced; null when the firmware is older than 0.3.2. */
+        val patchMode: Int? = null,
+        /** The firmware can force a patch version (0.3.5 and newer). */
+        val patchForcing: Boolean = false,
+        /** Version of the loaded patch (102 or 205), 0 when none or unknown. */
+        val patchVersion: Int = 0,
     ) : RadioEvent
 
     data class Status(
@@ -104,7 +108,9 @@ object RadioEventParser {
                 mono = j.optBoolean("mono"),
                 dsp = j.optBooleanOrNull("dsp"),
                 patch = j.optBoolean("patch"),
-                patchOn = j.optBooleanOrNull("patch_on"),
+                patchMode = j.optIntOrNull("patch_mode") ?: j.optBooleanOrNull("patch_on")?.let { if (it) 1 else 0 },
+                patchForcing = j.has("patch_mode"),
+                patchVersion = j.optInt("patch_ver"),
             )
             "status" -> RadioEvent.Status(
                 freqKhz = j.optInt("freq"),

@@ -4,7 +4,7 @@
 
 #include <Arduino.h>
 
-#define FW_VERSION "0.3.4"
+#define FW_VERSION "0.3.5"
 #define PROTOCOL_VERSION 2   // 2 = firmware updates through the app
 #define FW_BOARD "xiao_esp32s3"
 
@@ -35,6 +35,7 @@
 #define TEF_PATCH_DEFAULT false
 // With the 102 patch, that module tunes about 13.4 % low: asking for 101.5 MHz
 // lands on 87.95 MHz (measured: 101.5 -> 88.0 station at +48..50 kHz offset).
+// Only applied with the 102 patch; 205 is untested.
 // While a patch is loaded, frequencies are divided by this ratio (real / asked,
 // in millionths) before tuning. 1000000 = no correction.
 #define PATCH_TUNE_RATIO_PPM 866500UL

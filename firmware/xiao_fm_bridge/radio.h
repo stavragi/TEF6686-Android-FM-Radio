@@ -25,7 +25,7 @@ class Radio {
   const char *setMono(bool mono);
   const char *setSoundProcessing(bool on);
   // Turns loading the NXP patch on or off (saved) and restarts the chip.
-  const char *setPatch(bool on);
+  const char *setPatch(uint16_t mode);  // 0 off, 1 automatic, 102 or 205 forced
 
   void sendInfo();
   const char *sendStatus();
@@ -64,7 +64,7 @@ class Radio {
   bool mute_ = false;
   bool mono_ = false;
   bool dsp_ = true;
-  bool patchOn_ = false;
+  uint16_t patchMode_ = 0;
 
   Op op_ = Op::None;
   int opDir_ = 1;

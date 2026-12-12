@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -81,8 +82,8 @@ fun MoreDialog(
                 state.dsp?.let { dsp ->
                     SettingSwitch(stringResource(R.string.sound_processing), dsp, state.ready, actions::setSoundProcessing)
                 }
-                state.patchOn?.let { on ->
-                    SettingSwitch(stringResource(R.string.nxp_patch), on, state.connected, actions::setPatch)
+                state.patchMode?.let { mode ->
+                    PatchChoice(mode, state.patchForcing, state.connected, actions::setPatch)
                 }
 
                 if (state.ready) SignalSection(state.signal)
@@ -247,6 +248,33 @@ private fun AuxSection(
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = actions::allowComingBack) { Text(stringResource(R.string.aux_allow)) }
+            }
+        }
+    }
+}
+
+/** NXP patch: off, automatic, and (firmware 0.3.5+) forcing 102 or 205 to test which suits the chip. */
+@Composable
+private fun PatchChoice(mode: Int, forcing: Boolean, enabled: Boolean, onChoose: (Int) -> Unit) {
+    val modes = if (forcing) listOf(0, 1, 102, 205) else listOf(0, 1)
+    Column {
+        Text(stringResource(R.string.nxp_patch), style = RadioTheme.typography.dialogBody)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            modes.forEach { m ->
+                FilterChip(
+                    selected = m == mode,
+                    onClick = { if (m != mode) onChoose(m) },
+                    enabled = enabled,
+                    label = {
+                        Text(
+                            when (m) {
+                                0 -> stringResource(R.string.patch_off)
+                                1 -> stringResource(R.string.patch_auto)
+                                else -> m.toString()
+                            },
+                        )
+                    },
+                )
             }
         }
     }

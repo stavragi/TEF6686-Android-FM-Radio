@@ -81,9 +81,9 @@ class RadioRepository(context: Context) : UpdateLink {
     }
 
     /** The XIAO restarts the chip, then INFO tells whether the patch loaded. */
-    fun setPatch(on: Boolean) {
-        if (send(RadioCommand.Patch(on))) {
-            _state.update { it.copy(patchOn = on) }
+    fun setPatch(mode: Int) {
+        if (send(RadioCommand.Patch(mode))) {
+            _state.update { it.copy(patchMode = mode) }
             link.send(RadioCommand.Info.line)
         }
     }
@@ -119,14 +119,19 @@ class RadioRepository(context: Context) : UpdateLink {
                     chipReady = e.ready,
                     firmware = e.firmware,
                     protocol = e.protocol,
-                    chipVersion = "${e.chipHw}/${e.chipSw}" + if (e.patch) " · NXP patch" else "",
+                    chipVersion = "${e.chipHw}/${e.chipSw}" + when {
+                        e.patchVersion > 0 -> " · NXP patch ${e.patchVersion}"
+                        e.patch -> " · NXP patch"
+                        else -> ""
+                    },
                     band = Band(e.minKhz, e.maxKhz, e.stepKhz),
                     freqKhz = if (e.freqKhz > 0) e.freqKhz else it.freqKhz,
                     volumeDb = e.volumeDb,
                     mute = e.mute,
                     mono = e.mono,
                     dsp = e.dsp,
-                    patchOn = e.patchOn,
+                    patchMode = e.patchMode,
+                    patchForcing = e.patchForcing,
                 )
             }
 

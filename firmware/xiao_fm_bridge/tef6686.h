@@ -115,6 +115,8 @@ class Tef6686 {
 
   uint16_t state() const { return state_; }
   bool patchLoaded() const { return patchLoaded_; }
+  // 102 or 205 while that patch is loaded, else 0.
+  uint16_t patchVersion() const { return patchLoaded_ ? patchVersion_ : 0; }
   const char *lastError() const { return err_; }
 
  private:
@@ -131,5 +133,6 @@ class Tef6686 {
   uint8_t addr_ = 0x64;
   uint16_t state_ = 0xFFFF;
   bool patchLoaded_ = false;
+  uint16_t patchVersion_ = 0;
   const char *err_ = "";
 };

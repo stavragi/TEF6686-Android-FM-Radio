@@ -28,8 +28,10 @@ data class RadioState(
     val mono: Boolean = false,
     /** Tuner sound processing; null when the firmware can't switch it. */
     val dsp: Boolean? = null,
-    /** Whether the XIAO loads the NXP patch; null when the firmware can't switch it. */
-    val patchOn: Boolean? = null,
+    /** NXP patch setting (0 off, 1 automatic, 102 or 205); null when the firmware can't switch it. */
+    val patchMode: Int? = null,
+    /** The firmware can force patch 102 or 205. */
+    val patchForcing: Boolean = false,
     val volumeDb: Int = 0,
     val pi: String = "",
     val ps: String = "",
