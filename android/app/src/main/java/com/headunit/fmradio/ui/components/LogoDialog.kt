@@ -123,38 +123,21 @@ fun LogoDialog(
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 chunk.forEachIndexed { col, candidate ->
                                     val index = row * CANDIDATES_PER_ROW + col
-                                    Column(
-                                        Modifier
-                                            .width(CANDIDATE_SIZE)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .clickable {
-                                                actions.useLogo(slot, index)
-                                                close()
-                                            }
-                                            .padding(4.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Box(
-                                            Modifier
-                                                .size(CANDIDATE_SIZE - 8.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(colors.background),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            StationLogo(candidate.path, Modifier.size(CANDIDATE_SIZE - 16.dp), candidate.stationName)
-                                        }
-                                        Text(
-                                            candidate.source,
-                                            style = type.label,
-                                            color = colors.textSecondary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            textAlign = TextAlign.Center,
-                                        )
+                                    LogoTile(candidate.path, candidate.source, candidate.stationName) {
+                                        actions.useLogo(slot, index)
+                                        close()
                                     }
                                 }
                             }
                         }
+                    }
+                }
+                // The generic logo: always offered, also when nothing was found.
+                if (mine && search.badgePath != null) {
+                    Text(stringResource(R.string.logo_generic), style = type.dialogBody, color = colors.textSecondary)
+                    LogoTile(search.badgePath, stringResource(R.string.logo_badge), null) {
+                        actions.useBadgeLogo(slot)
+                        close()
                     }
                 }
                 if (mine && search.fileRejected) {
@@ -178,6 +161,38 @@ fun LogoDialog(
             }
         },
     )
+}
+
+/** One logo to choose: the image on the screen's background, its source underneath. */
+@Composable
+private fun LogoTile(path: String, label: String, description: String?, onClick: () -> Unit) {
+    val colors = RadioTheme.colors
+    Column(
+        Modifier
+            .width(CANDIDATE_SIZE)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(CANDIDATE_SIZE - 8.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(colors.background),
+            contentAlignment = Alignment.Center,
+        ) {
+            StationLogo(path, Modifier.size(CANDIDATE_SIZE - 16.dp), description)
+        }
+        Text(
+            label,
+            style = RadioTheme.typography.label,
+            color = colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 private const val CANDIDATES_PER_ROW = 4

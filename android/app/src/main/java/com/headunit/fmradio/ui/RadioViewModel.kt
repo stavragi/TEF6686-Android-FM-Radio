@@ -162,6 +162,8 @@ class RadioViewModel(
 
     override fun useLogoFile(slot: Int, uri: Uri) = logos.useFile(slot, uri)
 
+    override fun useBadgeLogo(slot: Int) = logos.useBadge(slot)
+
     override fun removeLogo(slot: Int) = logos.remove(slot)
 
     override fun closeLogos() = logos.closeSearch()
@@ -241,6 +243,7 @@ private fun toUiState(
         candidates = logo.candidates.map { LogoCandidateUi(it.file.path, it.source.label, it.stationName) },
         failed = logo.failed,
         fileRejected = logo.fileRejected,
+        badgePath = logo.badge?.path,
     ),
 )
 

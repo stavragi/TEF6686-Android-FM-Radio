@@ -132,6 +132,8 @@ data class LogoSearchUi(
     val candidates: List<LogoCandidateUi> = emptyList(),
     val failed: Boolean = false,
     val fileRejected: Boolean = false,
+    /** The generic logo (frequency badge) to offer, as a file path. */
+    val badgePath: String? = null,
 )
 
 /** What the user can do on the screen. Implemented by [RadioViewModel]. */
@@ -201,6 +203,8 @@ interface RadioActions {
     /** Uses candidate [index] of the last search. */
     fun useLogo(slot: Int, index: Int)
     fun useLogoFile(slot: Int, uri: Uri)
+    /** Uses the generic logo, a badge with the preset's frequency. */
+    fun useBadgeLogo(slot: Int)
     fun removeLogo(slot: Int)
     fun closeLogos()
 }
@@ -241,6 +245,7 @@ object NoRadioActions : RadioActions {
     override fun findLogos(slot: Int, typedName: String?) = Unit
     override fun useLogo(slot: Int, index: Int) = Unit
     override fun useLogoFile(slot: Int, uri: Uri) = Unit
+    override fun useBadgeLogo(slot: Int) = Unit
     override fun removeLogo(slot: Int) = Unit
     override fun closeLogos() = Unit
 }

@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.telephony.TelephonyManager
@@ -38,6 +40,8 @@ data class LogoSearchState(
     val query: String = "",
     /** Set when the search ended without candidates. */
     val failed: Boolean = false,
+    /** The frequency badge for this preset, ready to preview and use. */
+    val badge: File? = null,
     /** The picked file wasn't an image the app can read (or was smaller than 48 px). */
     val fileRejected: Boolean = false,
 )
@@ -85,10 +89,12 @@ class StationLogos(private val context: Context, private val presets: PresetStor
         searchJob?.cancel()
         _search.value = LogoSearchState(slot = slot, query = query, searching = true)
         searchJob = scope.launch {
+            val badge = withContext(Dispatchers.IO) { badgeFile(preset.freqKhz) }
+            _search.value = _search.value.copy(badge = badge)
             val found = withContext(Dispatchers.IO) {
                 findCandidates(preset.copy(name = query), stopAtFirst = false, typed = typed != null)
             }
-            _search.value = LogoSearchState(slot = slot, query = query, candidates = found, failed = found.isEmpty())
+            _search.value = LogoSearchState(slot = slot, query = query, candidates = found, failed = found.isEmpty(), badge = badge)
         }
     }
 
@@ -120,6 +126,64 @@ class StationLogos(private val context: Context, private val presets: PresetStor
         val preset = presets.presets.value.getOrNull(slot) ?: return
         presets.setLogo(slot, preset.freqKhz, "")
         scope.launch(Dispatchers.IO) { removeUnused() }
+    }
+
+    /** Uses the generic logo: the preset's frequency in a ring. */
+    fun useBadge(slot: Int) {
+        val preset = presets.presets.value.getOrNull(slot) ?: return
+        scope.launch {
+            val file = withContext(Dispatchers.IO) { badgeFile(preset.freqKhz) }
+            if (file != null) store(slot, preset.freqKhz, file)
+        }
+    }
+
+    /** The frequency badge as a PNG (made once per frequency). */
+    private fun badgeFile(freqKhz: Int): File? {
+        val file = File(candidateDir, "badge-$freqKhz.png")
+        if (file.isFile) return file
+        return try {
+            candidateDir.mkdirs()
+            file.outputStream().use { drawBadge(freqKhz).compress(Bitmap.CompressFormat.PNG, 100, it) }
+            file
+        } catch (e: IOException) {
+            null
+        }
+    }
+
+    /** Generic logo: a teal ring (the app's accent) with the frequency and "FM" inside, on transparent. */
+    private fun drawBadge(freqKhz: Int): Bitmap {
+        val size = LOGO_SIZE.toFloat()
+        val bitmap = Bitmap.createBitmap(LOGO_SIZE, LOGO_SIZE, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = size * 0.045f
+            color = BADGE_RING
+        }
+        canvas.drawCircle(size / 2, size / 2, size / 2 - ring.strokeWidth, ring)
+        val mhz = if (freqKhz % 100 == 0) {
+            String.format(Locale.US, "%.1f", freqKhz / 1000.0)
+        } else {
+            String.format(Locale.US, "%.2f", freqKhz / 1000.0)
+        }
+        val number = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = BADGE_TEXT
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textSize = size * 0.3f
+        }
+        // Shrink long frequencies (100.35) to fit inside the ring.
+        val maxWidth = size * 0.68f
+        val width = number.measureText(mhz)
+        if (width > maxWidth) number.textSize *= maxWidth / width
+        canvas.drawText(mhz, size / 2, size * 0.55f, number)
+        val fm = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = BADGE_LABEL
+            textAlign = Paint.Align.CENTER
+            textSize = size * 0.12f
+        }
+        canvas.drawText("FM", size / 2, size * 0.72f, fm)
+        return bitmap
     }
 
     fun closeSearch() {
@@ -291,5 +355,8 @@ class StationLogos(private val context: Context, private val presets: PresetStor
         const val IMAGE_MAX = 4 * 1024 * 1024
         const val MIN_SIZE = 48
         const val LOGO_SIZE = 256
+        const val BADGE_RING = 0xFF5DCAA5.toInt()
+        const val BADGE_TEXT = 0xFFECEAE4.toInt()
+        const val BADGE_LABEL = 0xFF9A988F.toInt()
     }
 }
