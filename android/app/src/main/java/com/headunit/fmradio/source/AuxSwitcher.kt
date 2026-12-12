@@ -37,6 +37,9 @@ interface HeadUnit {
     /** Takes the picture away. Safe to call when there is none. */
     fun hideCover()
 
+    /** Takes the head unit off AUX, the way an app that starts playing sound does. */
+    fun leaveAux()
+
     /** Opens the "display over other apps" setting for this app. */
     fun openOverlaySettings()
 }
@@ -168,6 +171,20 @@ class AuxSwitcher(
             }
             else -> Unit
         }
+    }
+
+    /**
+     * The radio was closed (Back, or swiped away in Recents): take the head unit
+     * off AUX so the radio stops playing. Opening the AUX app by hand brings it back.
+     * Does nothing when the automatic switch is off.
+     */
+    fun radioClosed() {
+        stop()
+        uncoverJob?.cancel()
+        headUnit.hideCover()
+        skipNextShow = false
+        val s = _settings.value
+        if (s.autoSwitch && s.app != null) headUnit.leaveAux()
     }
 
     /** Switch to AUX now, even if coming back was blocked before. */

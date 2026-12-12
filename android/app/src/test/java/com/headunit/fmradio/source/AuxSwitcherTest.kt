@@ -48,6 +48,10 @@ class AuxSwitcherTest {
         override fun hideCover() {
             covered = false
         }
+        var leftAux = 0
+        override fun leaveAux() {
+            leftAux++
+        }
         override fun openOverlaySettings() {
             overlaySettingsOpened++
         }
@@ -232,6 +236,39 @@ class AuxSwitcherTest {
         assertEquals(1, head.opened)
         assertFalse(head.auxOpenedUnderCover)
         assertFalse(aux.overlayAllowed.value)
+    }
+
+    @Test
+    fun leavesAuxWhenTheRadioIsClosed() = runTest {
+        val head = FakeHeadUnit()
+        val aux = switcher(head)
+        roundTrip(aux)
+        aux.radioShown()
+        runCurrent()
+
+        aux.radioClosed()
+        assertEquals(1, head.leftAux)
+    }
+
+    @Test
+    fun closingMidSwitchStopsTheTripAndTakesThePictureAway() = runTest {
+        val head = FakeHeadUnit(overlayAllowed = true)
+        val aux = switcher(head)
+        aux.radioShown()
+        advanceTimeBy(t.startDelayMs + 1)
+        aux.radioHidden(changingConfigurations = false)
+        aux.radioClosed()
+        advanceTimeBy(10_000)
+        assertEquals(0, head.broughtBack)
+        assertFalse(head.covered)
+        assertEquals(1, head.leftAux)
+    }
+
+    @Test
+    fun leavesAuxAloneWhenSwitchingIsOff() = runTest {
+        val head = FakeHeadUnit()
+        switcher(head, AuxSettings(autoSwitch = false, app = auxApp, appAsked = true)).radioClosed()
+        assertEquals(0, head.leftAux)
     }
 
     @Test

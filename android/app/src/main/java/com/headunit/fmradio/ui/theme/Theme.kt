@@ -47,6 +47,8 @@ data class RadioDimens(
     val buttonHeight: Dp = 72.dp,
     val buttonGap: Dp = 8.dp,
     val buttonIconSize: Dp = 32.dp,
+    /** Space above the frequency, below the band/signal row. */
+    val frequencyTopGap: Dp = 16.dp,
     val rulerHeight: Dp = 56.dp,
     val rulerInset: Dp = 16.dp,
     /** Space between the tuning ruler and the seek buttons, against accidental presses. */
@@ -62,8 +64,9 @@ data class RadioDimens(
 
 @Immutable
 data class RadioTypography(
-    val frequency: TextStyle = TextStyle(fontSize = 88.sp, fontWeight = FontWeight.Medium, lineHeight = 96.sp),
-    val stationName: TextStyle = TextStyle(fontSize = 30.sp, fontWeight = FontWeight.Medium),
+    /** Shrinks by itself if a frequency doesn't fit the panel's width. */
+    val frequency: TextStyle = TextStyle(fontSize = 132.sp, fontWeight = FontWeight.Medium, lineHeight = 140.sp),
+    val stationName: TextStyle = TextStyle(fontSize = 45.sp, fontWeight = FontWeight.Medium, lineHeight = 52.sp),
     val radioText: TextStyle = TextStyle(fontSize = 20.sp, lineHeight = 26.sp),
     val label: TextStyle = TextStyle(fontSize = 16.sp),
     val statusBar: TextStyle = TextStyle(fontSize = 16.sp),

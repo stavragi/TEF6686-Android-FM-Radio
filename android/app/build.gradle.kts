@@ -12,8 +12,8 @@ android {
         applicationId = "com.headunit.fmradio"
         minSdk = 23
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 5
+        versionName = "0.3.2"
     }
 
     buildTypes {
@@ -37,6 +37,8 @@ android {
 
     buildFeatures {
         compose = true
+        // BuildConfig.VERSION_NAME, shown in Radio options.
+        buildConfig = true
     }
 }
 

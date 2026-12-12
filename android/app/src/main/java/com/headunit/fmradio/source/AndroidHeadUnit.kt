@@ -10,6 +10,11 @@ import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.PixelFormat
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -153,6 +158,22 @@ class AndroidHeadUnit(context: Context) : HeadUnit {
         view.setImageDrawable(null)
     }
 
+    override fun leaveAux() {
+        val audio = app.getSystemService(AudioManager::class.java) ?: return
+        val media = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build()
+        // Taking audio focus tells the AUX app (and any player) to stop. Some head units
+        // only leave AUX when Android really plays something, so play a moment of silence.
+        val giveBack = takeAudioFocus(audio, media)
+        val silence = playSilence(media)
+        main.postDelayed({
+            silence?.release()
+            giveBack()
+        }, LEAVE_AUX_MS)
+    }
+
     override fun openOverlaySettings() {
         val overlay = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${app.packageName}"))
         val appInfo = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.packageName}"))
@@ -181,6 +202,48 @@ class AndroidHeadUnit(context: Context) : HeadUnit {
         }
     }
 
+    /** Takes the audio focus for good (other apps stop, not pause). Returns how to give it back. */
+    private fun takeAudioFocus(audio: AudioManager, attributes: AudioAttributes): () -> Unit {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return takeAudioFocusOld(audio)
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(attributes)
+            .setOnAudioFocusChangeListener { }
+            .build()
+        audio.requestAudioFocus(request)
+        return { audio.abandonAudioFocusRequest(request) }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun takeAudioFocusOld(audio: AudioManager): () -> Unit {
+        val listener = AudioManager.OnAudioFocusChangeListener { }
+        audio.requestAudioFocus(listener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+        return { audio.abandonAudioFocus(listener) }
+    }
+
+    /** Half a second of silence through the media stream. */
+    private fun playSilence(attributes: AudioAttributes): AudioTrack? = try {
+        val rate = 44_100
+        val samples = ShortArray(rate / 2)
+        AudioTrack.Builder()
+            .setAudioAttributes(attributes)
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(rate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build(),
+            )
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .setBufferSizeInBytes(samples.size * 2)
+            .build()
+            .apply {
+                write(samples, 0, samples.size)
+                play()
+            }
+    } catch (e: RuntimeException) {
+        null
+    }
+
     private fun overlayType(): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
     } else {
@@ -200,5 +263,8 @@ class AndroidHeadUnit(context: Context) : HeadUnit {
     private companion object {
         const val COVER_SETTLE_MS = 80L
         const val COVER_MAX_MS = 8_000L
+
+        /** How long the radio holds the audio focus when it closes. */
+        const val LEAVE_AUX_MS = 1_000L
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.headunit.fmradio.BuildConfig
 import com.headunit.fmradio.R
 import com.headunit.fmradio.data.RadioActivity
 import com.headunit.fmradio.ui.AuxUi
@@ -109,6 +110,11 @@ fun MoreDialog(
                     }
                 }
 
+                Text(
+                    stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
+                    style = type.label,
+                    color = colors.textSecondary,
+                )
                 if (state.firmware.isNotEmpty()) {
                     Text(
                         stringResource(R.string.device_info, state.firmware, state.chipVersion),

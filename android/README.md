@@ -37,7 +37,8 @@ On the first run, plug in the XIAO. Android asks whether FM Radio may use the de
 | Empty preset tile (+) | Saves the current station there |
 | Preset tile | Tunes to it |
 | Long-press a tile | Replace it with the current station, rename it, or clear it. An empty name shows just the frequency |
-| ⋮ (top right) | Scan the band, mute, forced mono, tuner output level, AUX input, reconnect, firmware info |
+| ⋮ (top right) | Scan the band, mute, forced mono, tuner output level, AUX input, reconnect, app and firmware versions |
+| Back | Closes the radio, and the head unit leaves AUX. Home keeps the radio playing in the background |
 | ⋮ → Head unit audio input | Turn the automatic switch to AUX on or off, pick the head unit's AUX app, or switch now |
 | ⋮ → Firmware update | Install a XIAO firmware `.bin` file from storage, or the firmware built into the app if it has one. The button says "update available" when the app holds a newer version |
 
@@ -52,6 +53,7 @@ This also happens after you've used another app that plays sound. It doesn't hap
 - **Which app:** the app looks for one called "AUX", "AUX IN", "AV IN" or similar. If it can't tell, it asks once. Change it in ⋮ → Head unit audio input.
 - **Hiding the AUX screen:** allow FM Radio to **Display over other apps** (⋮ → Head unit audio input → Allow, or Settings → Apps → Special access). While switching, the app then covers the screen with a still picture of the radio, so the AUX app is never seen. Taps during that second are ignored. The picture is removed when the radio is back, or after 8 seconds at most.
 - **Android 10 and newer:** these may stop an app from coming back to the front by itself. If that happens, the radio stays on the AUX app once; when you return to the radio, it explains how to fix it. The same **Display over other apps** permission fixes it.
+- **Closing the radio:** closing it with Back, or swiping it away in Recents, takes the head unit off AUX, so the radio stops. To do that, the app holds Android's audio focus for a second and plays half a second of silence, like another app starting to play. Opening the AUX app by hand still plays the radio. If the head unit kills the app without closing it, AUX stays on.
 - **If AUX doesn't always switch:** raise `settleMs` in `source/AuxSwitcher.kt` (`Timing`). That's how long the AUX app stays in front, 0.8 s by default.
 
 Preset signal bars fill in after a band scan (⋮ → Scan band). The current station's bars update live.
@@ -60,7 +62,7 @@ Preset signal bars fill in after a band scan (⋮ → Scan band). The current st
 
 | To change… | Edit |
 |---|---|
-| Colours, text sizes, button sizes, spacing, the ruler-to-button gap | `ui/theme/Theme.kt` |
+| Colours, text sizes (frequency, station name…), button sizes, spacing, the gap above the frequency, the ruler-to-button gap | `ui/theme/Theme.kt` |
 | Preset grid size, longest preset name, left/right width split, signal-bar thresholds, ruler labels, clock on/off | `ui/LayoutConfig.kt` |
 | Where blocks sit on the screen | `ui/RadioScreen.kt` (one function) |
 | One block's look | its file in `ui/components/`: `StatusBar`, `NowPlayingPanel`, `TuningRuler`, `SeekControls`, `SignalBars`, `PresetGrid`, `PresetDialog`, `Dialogs`, `FirmwareDialog`, `AuxDialogs` |
@@ -100,5 +102,5 @@ usb/         UsbRadioLink + CdcAcmPort (finds the XIAO, permission, serial port)
 - Unit tests (`.\gradlew.bat testDebugUnitTest`) cover:
   - the firmware file checks;
   - the update transfer against a simulated XIAO: lost replies, a damaged file, rollback, a XIAO that doesn't come back, and cancelling;
-  - the AUX switching: the round trip, hiding the AUX app, a blocked way back, the USB permission dialog, and recognising the AUX app.
-- 0.3.0 runs on the head unit: the switch to AUX works there. Hiding the AUX screen and renaming presets (0.3.1) haven't been tried on it yet.
+  - the AUX switching: the round trip, hiding the AUX app, a blocked way back, leaving AUX when the radio closes, the USB permission dialog, and recognising the AUX app.
+- 0.3.1 runs on the head unit: switching to AUX with the AUX screen hidden works there. Leaving AUX on close, the bigger centred frequency and station name, and the app version (0.3.2) haven't been tried on it yet.

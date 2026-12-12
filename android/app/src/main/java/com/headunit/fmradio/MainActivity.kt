@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,6 +23,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Back closes the radio, so the head unit leaves AUX (Android 12+ would only hide it).
+        // Home keeps it playing in the background.
+        onBackPressedDispatcher.addCallback(this) { finish() }
         setContent {
             RadioTheme {
                 val viewModel: RadioViewModel = viewModel(factory = RadioViewModel.Factory)
@@ -51,6 +55,12 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         aux.radioHidden(changingConfigurations = isChangingConfigurations)
+    }
+
+    /** Closed with Back or swiped away in Recents: the head unit leaves AUX. */
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing) aux.radioClosed()
     }
 
     /** Called when the XIAO is plugged in while the app is already open. */

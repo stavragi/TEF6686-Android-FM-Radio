@@ -2,6 +2,7 @@ package com.headunit.fmradio.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,9 +19,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import com.headunit.fmradio.R
 import com.headunit.fmradio.data.RadioActivity
 import com.headunit.fmradio.ui.Format
@@ -65,7 +71,9 @@ fun NowPlayingPanel(
             }
         }
 
-        Text(
+        Spacer(Modifier.height(dimens.frequencyTopGap))
+
+        FitText(
             text = Format.mhz(previewKhz ?: state.freqKhz),
             style = type.frequency,
             color = when {
@@ -73,7 +81,7 @@ fun NowPlayingPanel(
                 state.ready -> colors.textPrimary
                 else -> colors.textSecondary
             },
-            maxLines = 1,
+            modifier = Modifier.fillMaxWidth(),
         )
 
         Text(
@@ -82,6 +90,8 @@ fun NowPlayingPanel(
             color = colors.stationName,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
 
         Text(
@@ -94,10 +104,11 @@ fun NowPlayingPanel(
             color = colors.radioText,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(top = 4.dp),
+                .padding(top = 8.dp),
         )
 
         TuningRuler(
@@ -113,6 +124,28 @@ fun NowPlayingPanel(
         Spacer(Modifier.height(dimens.rulerToButtonsGap))
 
         SeekControls(onSeek = actions::seek, onStep = actions::step)
+    }
+}
+
+/** One centred line that shrinks to fit the width instead of being cut off. */
+@Composable
+private fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val maxWidth = constraints.maxWidth
+        val fitted = remember(text, style, maxWidth) {
+            val width = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width
+            if (!constraints.hasBoundedWidth || width <= maxWidth || width == 0) {
+                style
+            } else {
+                val scale = maxWidth.toFloat() / width
+                style.copy(
+                    fontSize = style.fontSize * scale,
+                    lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * scale else style.lineHeight,
+                )
+            }
+        }
+        Text(text, style = fitted, color = color, maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
     }
 }
 
