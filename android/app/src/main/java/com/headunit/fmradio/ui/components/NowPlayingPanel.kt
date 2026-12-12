@@ -1,7 +1,9 @@
 package com.headunit.fmradio.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -32,17 +37,20 @@ import com.headunit.fmradio.data.RadioActivity
 import com.headunit.fmradio.ui.Format
 import com.headunit.fmradio.ui.RadioActions
 import com.headunit.fmradio.ui.RadioUiState
+import com.headunit.fmradio.ui.theme.RadioIcons
 import com.headunit.fmradio.ui.theme.RadioTheme
+import com.headunit.fmradio.usb.LinkState
 import kotlin.math.roundToInt
 
 /**
- * Left-hand panel: band and signal, frequency, station name, RadioText,
+ * Left-hand panel: options button, band (stereo, RDS) or connection problem, signal, frequency, station name, RadioText,
  * tuning ruler and the seek/step buttons.
  */
 @Composable
 fun NowPlayingPanel(
     state: RadioUiState,
     actions: RadioActions,
+    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = RadioTheme.colors
@@ -61,7 +69,32 @@ fun NowPlayingPanel(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(bandLabel(state), style = type.label, color = colors.textSecondary)
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                val settingsLabel = stringResource(R.string.more)
+                Box(
+                    Modifier
+                        .size(dimens.settingsButtonSize)
+                        .clip(RoundedCornerShape(dimens.cornerRadius))
+                        .clickable(onClickLabel = settingsLabel, role = Role.Button, onClick = onSettingsClick),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        RadioIcons.Settings,
+                        contentDescription = settingsLabel,
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(dimens.settingsIconSize),
+                    )
+                }
+                val (label, isProblem) = bandLabel(state)
+                Text(
+                    label,
+                    style = type.label,
+                    color = if (isProblem) colors.warning else colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SignalBars(state.signal, barWidth = dimens.panelSignalBarWidth, height = dimens.panelSignalHeight)
                 val level = state.signal?.levelDbuv
@@ -149,10 +182,21 @@ private fun FitText(text: String, style: TextStyle, color: Color, modifier: Modi
     }
 }
 
+/** "FM · Stereo · RDS" (and Muted), or a connection problem; the flag says it's a problem. */
 @Composable
-private fun bandLabel(state: RadioUiState): String {
-    val band = stringResource(R.string.band_fm)
-    if (!state.ready) return band
-    val mode = stringResource(if (state.stereo) R.string.stereo else R.string.mono)
-    return "$band · $mode"
+private fun bandLabel(state: RadioUiState): Pair<String, Boolean> {
+    val link = state.link
+    return when {
+        link is LinkState.NoDevice -> stringResource(R.string.status_no_device) to true
+        link is LinkState.WaitingForPermission -> stringResource(R.string.status_waiting_permission) to true
+        link is LinkState.PermissionDenied -> stringResource(R.string.status_permission_denied) to true
+        link is LinkState.Failed -> stringResource(R.string.status_usb_error, link.reason) to true
+        !state.chipReady -> stringResource(R.string.status_chip_not_ready) to true
+        else -> listOfNotNull(
+            stringResource(R.string.band_fm),
+            if (state.ready) stringResource(if (state.stereo) R.string.stereo else R.string.mono) else null,
+            if (state.ready && state.hasRds) stringResource(R.string.rds) else null,
+            if (state.mute) stringResource(R.string.muted) else null,
+        ).joinToString(" · ") to false
+    }
 }

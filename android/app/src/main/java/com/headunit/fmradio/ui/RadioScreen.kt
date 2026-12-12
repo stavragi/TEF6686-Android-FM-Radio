@@ -23,15 +23,15 @@ import com.headunit.fmradio.ui.components.MoreDialog
 import com.headunit.fmradio.ui.components.NowPlayingPanel
 import com.headunit.fmradio.ui.components.PresetDialog
 import com.headunit.fmradio.ui.components.PresetGrid
-import com.headunit.fmradio.ui.components.StatusBar
 import com.headunit.fmradio.ui.theme.RadioTheme
 
 /**
  * The whole screen:
  *
- *   ┌──────────────────── status bar ────────────────────┐
+ *   ┌─────────────────────────┬──────────────────────────┐
  *   │ station panel           │ preset grid              │
- *   │ (frequency, RDS,        │ (LayoutConfig columns    │
+ *   │ (options gear, band,    │ (LayoutConfig columns    │
+ *   │  frequency, RDS,        │                          │
  *   │  ruler, seek buttons)   │  × rows)                 │
  *   └─────────────────────────┴──────────────────────────┘
  *
@@ -57,18 +57,17 @@ fun RadioScreen(
             .fillMaxSize()
             .background(colors.background),
     ) {
-        StatusBar(state = state, onMoreClick = { showMore = true })
-
         Row(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(start = dimens.screenPadding, end = dimens.screenPadding, bottom = dimens.screenPadding),
+                .padding(dimens.screenPadding),
             horizontalArrangement = Arrangement.spacedBy(dimens.sectionGap),
         ) {
             NowPlayingPanel(
                 state = state,
                 actions = actions,
+                onSettingsClick = { showMore = true },
                 modifier = Modifier
                     .weight(LayoutConfig.NOW_PLAYING_WEIGHT)
                     .fillMaxHeight(),

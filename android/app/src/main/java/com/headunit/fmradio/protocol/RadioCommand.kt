@@ -50,8 +50,8 @@ sealed interface RadioCommand {
     }
 
     /**
-     * NXP patch setting (saved); the XIAO restarts the chip. 0 off, 1 automatic (0.3.2 and newer),
-     * 102 or 205 forced (0.3.5 and newer).
+     * NXP patch setting (saved); the XIAO restarts the chip. 0 off, 1 on (0.3.2 to 0.3.4),
+     * 102 or 205 (0.3.5 and newer).
      */
     data class Patch(val mode: Int) : RadioCommand {
         override val line: String get() = "PATCH $mode"

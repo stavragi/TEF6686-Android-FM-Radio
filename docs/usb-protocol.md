@@ -34,7 +34,7 @@ Plain text, one per line. Command names are case-insensitive.
 | `MUTE 0\|1` | `MUTE 1` | Mutes or unmutes the tuner output |
 | `MONO 0\|1` | `MONO 1` | Forces mono reception (helps weak stations) |
 | `DSP 0\|1` | `DSP 1` | Tuner sound processing: noise blanker, multipath suppression, channel equalizer, soft mute and high cut (firmware 0.3.0+, on by default, saved). Values in `config.h` |
-| `PATCH 0\|1\|102\|205` | `PATCH 0` | NXP patch at chip start (saved, off by default): 0 off, 1 the version matching the chip (0.3.2+), 102 or 205 forced (0.3.5+). Restarts the chip right away; `info` then shows `patch` (loaded), `patch_on` (setting not 0), `patch_mode` and `patch_ver` (loaded version, 0 = none; 0.3.5+) |
+| `PATCH 0\|102\|205` | `PATCH 205` | NXP patch at chip start (saved, off by default): 0 none, or the patch version to load (0.3.5+). 0.3.2 to 0.3.5 also took 1, the version matching the chip; 0.3.6 dropped it because the chip version doesn't tell which patch a module needs. Restarts the chip right away; `info` then shows `patch` (loaded), `patch_on` (setting not 0), `patch_mode` and `patch_ver` (loaded version, 0 = none; 0.3.5+) |
 | `HELP` | `HELP` | Lists the commands |
 | `FWBEGIN`, `FWDATA`, `FWEND`, `FWABORT` | | Firmware update, see [Firmware update](#firmware-update) |
 
@@ -68,7 +68,7 @@ Sent at start-up, when the tuner stops answering, and when it recovers.
 {"t":"chip","ready":false,"chip_state":0,"msg":"chip stayed in boot state: it may need the NXP patch (see tef_patch.h)"}
 ```
 
-Firmware 0.3.1 and newer reset the chip at every start, and load the NXP patch matching the chip version (102 or 205) when it is on (`PATCH 1`; off by default since 0.3.2), so the patch also loads after a XIAO restart. If the patched start fails, it starts the chip without the patch. `info` then shows `"patch":false`.
+Firmware 0.3.1 and newer reset the chip at every start, then load the chosen NXP patch (`PATCH 102` or `PATCH 205`, off by default), so the patch also loads after a XIAO restart. If the patched start fails, it starts the chip without the patch. `info` then shows `"patch":false`.
 
 While `ready` is false, the XIAO retries every 2 seconds.
 

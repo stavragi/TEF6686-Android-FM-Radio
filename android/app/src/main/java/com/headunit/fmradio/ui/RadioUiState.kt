@@ -34,7 +34,7 @@ data class RadioUiState(
     val mono: Boolean = false,
     /** Tuner sound processing; null hides the switch (firmware older than 0.3.0). */
     val dsp: Boolean? = null,
-    /** NXP patch setting (0 off, 1 automatic, 102 or 205); null hides it (firmware older than 0.3.2). */
+    /** NXP patch setting (0 off, 1 on with firmware 0.3.2-0.3.4, 102 or 205); null hides it (firmware older than 0.3.2). */
     val patchMode: Int? = null,
     /** Offer forcing patch 102 or 205 (firmware 0.3.5 and newer). */
     val patchForcing: Boolean = false,

@@ -253,10 +253,10 @@ private fun AuxSection(
     }
 }
 
-/** NXP patch: off, automatic, and (firmware 0.3.5+) forcing 102 or 205 to test which suits the chip. */
+/** NXP patch: off, 102 or 205 (firmware 0.3.5+); older firmware only knows off and on. */
 @Composable
 private fun PatchChoice(mode: Int, forcing: Boolean, enabled: Boolean, onChoose: (Int) -> Unit) {
-    val modes = if (forcing) listOf(0, 1, 102, 205) else listOf(0, 1)
+    val modes = if (forcing) listOf(0, 102, 205) else listOf(0, 1)
     Column {
         Text(stringResource(R.string.nxp_patch), style = RadioTheme.typography.dialogBody)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -269,7 +269,7 @@ private fun PatchChoice(mode: Int, forcing: Boolean, enabled: Boolean, onChoose:
                         Text(
                             when (m) {
                                 0 -> stringResource(R.string.patch_off)
-                                1 -> stringResource(R.string.patch_auto)
+                                1 -> stringResource(R.string.patch_on)
                                 else -> m.toString()
                             },
                         )

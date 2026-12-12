@@ -29,10 +29,10 @@ void Radio::begin() {
   if (volumeDb_ < VOL_MIN_DB || volumeDb_ > VOL_MAX_DB) volumeDb_ = 0;
   mono_ = prefs.getBool("mono", false);
   dsp_ = prefs.getBool("dsp", true);
-  // "patchmode": 0 off, 1 automatic (by chip version), 102 or 205 forced.
-  // Older firmware kept an on/off "patch" switch; on meant automatic.
-  patchMode_ = prefs.getUShort("patchmode", prefs.getBool("patch", TEF_PATCH_DEFAULT) ? 1 : 0);
-  if (patchMode_ != 1 && patchMode_ != 102 && patchMode_ != 205) patchMode_ = 0;
+  // "patchmode": 0 none, 102 or 205. (0.3.2-0.3.5 also had automatic, now off.)
+  patchMode_ = prefs.getUShort("patchmode", TEF_PATCH_DEFAULT);
+  prefs.remove("tefver");
+  if (patchMode_ != 102 && patchMode_ != 205) patchMode_ = 0;
 
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, I2C_CLOCK_HZ);
   delay(TEF_POWERUP_DELAY_MS);
@@ -88,21 +88,8 @@ bool Radio::startChip() {
   tef_.reset(Wire, TEF_I2C_ADDR);
 #if TEF_HAS_PATCH
   if (patchMode_ == 0) return tef_.begin(Wire, TEF_I2C_ADDR, TEF_XTAL_HZ, TEF_XTAL_TYPE) && configureChip();
-  uint16_t ver = patchMode_;  // 102 or 205 when forced
-  if (ver == 1) {
-    ver = prefs.getUShort("tefver", 0);
-    if (ver != 102 && ver != 205) {
-      if (!tef_.begin(Wire, TEF_I2C_ADDR, TEF_XTAL_HZ, TEF_XTAL_TYPE)) return false;
-      TefIdentity id;
-      if (!tef_.readIdentity(id)) return false;
-      ver = static_cast<uint16_t>((id.hw >> 8) * 100 + (id.sw >> 8));
-      if (ver != 102 && ver != 205) return configureChip();  // no patch for this version
-      prefs.putUShort("tefver", ver);
-      tef_.reset(Wire, TEF_I2C_ADDR);
-    }
-  }
-  if (tef_.begin(Wire, TEF_I2C_ADDR, TEF_XTAL_HZ, TEF_XTAL_TYPE, ver)) return configureChip();
-  if (patchMode_ == 1) prefs.remove("tefver");
+  if (tef_.begin(Wire, TEF_I2C_ADDR, TEF_XTAL_HZ, TEF_XTAL_TYPE, patchMode_)) return configureChip();
+  // The patched start failed: run from ROM instead.
   tef_.reset(Wire, TEF_I2C_ADDR);
 #endif
   return tef_.begin(Wire, TEF_I2C_ADDR, TEF_XTAL_HZ, TEF_XTAL_TYPE) && configureChip();
@@ -188,14 +175,13 @@ const char *Radio::setMono(bool mono) {
 }
 
 const char *Radio::setPatch(uint16_t mode) {
-  if (mode != 0 && mode != 1 && mode != 102 && mode != 205) return "usage: PATCH 0, 1, 102 or 205";
+  if (mode != 0 && mode != 102 && mode != 205) return "usage: PATCH 0, 102 or 205";
 #if !TEF_HAS_PATCH
   if (mode != 0) return "built without NXP patches (TEF_HAS_PATCH 0)";
 #endif
   if (op_ != Op::None) finishOp(opStartKhz_, "cancelled", false);
   patchMode_ = mode;
   prefs.putUShort("patchmode", mode);
-  prefs.remove("patch");
   // Restart the chip so the change applies now (takes about a second).
   if (!initChip()) return tef_.lastError();
   return nullptr;
@@ -269,14 +255,8 @@ void Radio::sendChip(const char *error) {
 // Tuning helpers
 // ---------------------------------------------------------------------------
 
-// The frequency to ask the chip for, so it lands on [khz] (see PATCH_TUNE_RATIO_PPM).
-uint32_t Radio::chipKhz(uint32_t khz) const {
-  if (tef_.patchVersion() != 102 || PATCH_TUNE_RATIO_PPM == 1000000UL) return khz;  // measured with 102 only
-  return static_cast<uint32_t>((static_cast<uint64_t>(khz) * 1000000ULL + PATCH_TUNE_RATIO_PPM / 2) / PATCH_TUNE_RATIO_PPM);
-}
-
 bool Radio::tuneChip(uint32_t khz) {
-  if (!tef_.tuneFm(static_cast<uint16_t>((chipKhz(khz) + 5) / 10))) {
+  if (!tef_.tuneFm(static_cast<uint16_t>(khz / 10))) {
     ioFailed();
     return false;
   }

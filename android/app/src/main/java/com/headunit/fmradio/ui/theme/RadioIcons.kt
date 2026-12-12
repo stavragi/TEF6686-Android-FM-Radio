@@ -1,6 +1,7 @@
 package com.headunit.fmradio.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -8,6 +9,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * The few icons the screen needs, drawn on a 24×24 grid. Kept here instead of
@@ -46,15 +49,29 @@ object RadioIcons {
         icon("Add") { stroked { moveTo(12f, 5f); lineTo(12f, 19f); moveTo(5f, 12f); lineTo(19f, 12f) } }
     }
 
-    val More: ImageVector by lazy {
-        icon("More") {
-            filled {
-                circle(12f, 5f, 2f)
-                circle(12f, 12f, 2f)
-                circle(12f, 19f, 2f)
+    /** Gear with 8 teeth and a hole in the middle. */
+    val Settings: ImageVector by lazy {
+        icon("Settings") {
+            path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+                for (tooth in 0 until 8) {
+                    val base = tooth * 45f
+                    gearPoint(base - 12f, 7.6f, first = tooth == 0)
+                    gearPoint(base - 7f, 10.6f)
+                    gearPoint(base + 7f, 10.6f)
+                    gearPoint(base + 12f, 7.6f)
+                }
+                close()
+                circle(12f, 12f, 3.2f)
             }
         }
     }
+}
+
+private fun PathBuilder.gearPoint(degrees: Float, radius: Float, first: Boolean = false) {
+    val rad = Math.toRadians(degrees.toDouble())
+    val x = 12f + radius * cos(rad).toFloat()
+    val y = 12f + radius * sin(rad).toFloat()
+    if (first) moveTo(x, y) else lineTo(x, y)
 }
 
 private fun icon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =

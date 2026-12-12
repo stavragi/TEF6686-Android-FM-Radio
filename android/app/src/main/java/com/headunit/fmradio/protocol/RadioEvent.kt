@@ -24,7 +24,7 @@ sealed interface RadioEvent {
         val dsp: Boolean? = null,
         /** The NXP patch was loaded into the tuner chip. */
         val patch: Boolean = false,
-        /** Patch setting: 0 off, 1 automatic, 102 or 205 forced; null when the firmware is older than 0.3.2. */
+        /** Patch setting: 0 off, 1 on (firmware 0.3.2-0.3.4), 102 or 205; null when the firmware is older than 0.3.2. */
         val patchMode: Int? = null,
         /** The firmware can force a patch version (0.3.5 and newer). */
         val patchForcing: Boolean = false,

@@ -10,10 +10,10 @@
     <string name="muted">Muted</string>
     <string name="status_no_device">Radio not connected</string>
     <string name="status_waiting_permission">Allow USB access for the radio</string>
-    <string name="status_permission_denied">USB access denied. Open ⋮ to try again</string>
+    <string name="status_permission_denied">USB access denied. Open the options (gear) to try again</string>
     <string name="status_usb_error">USB error: %1$s</string>
     <string name="status_chip_not_ready">Radio module not responding</string>
-    <string name="more">More options</string>
+    <string name="more">Options</string>
 
     <!-- Now playing panel -->
     <string name="band_fm">FM</string>
@@ -57,7 +57,7 @@
     <string name="sound_processing">Tuner sound processing (softer hiss and clicks)</string>
     <string name="nxp_patch">NXP tuner patch (test, off by default)</string>
     <string name="patch_off">Off</string>
-    <string name="patch_auto">Automatic</string>
+    <string name="patch_on">On</string>
     <string name="tuner_level">Tuner output level: %1$d dB</string>
     <string name="reconnect">Reconnect</string>
     <string name="app_version_android">App version %1$s · Android %2$s</string>

@@ -33,9 +33,6 @@ object LayoutConfig {
     // Tuning ruler: a tick every 1 MHz, a label every N MHz.
     const val RULER_LABEL_EVERY_MHZ = 4
 
-    // Status bar.
-    const val SHOW_CLOCK = true
-
     // Tuner output level slider in the options dialog (dB).
     const val VOLUME_MIN_DB = -30
     const val VOLUME_MAX_DB = 12

@@ -37,10 +37,10 @@ On the first run, plug in the XIAO. Android asks whether FM Radio may use the de
 | Empty preset tile (+) | Saves the current station there |
 | Preset tile | Tunes to it |
 | Long-press a tile | Replace it with the current station, rename it, or clear it. An empty name shows just the frequency |
-| ⋮ (top right) | Scan the band, mute, forced mono, tuner sound processing, NXP patch, updates from GitHub, tuner output level, AUX input, reconnect, app and firmware versions |
+| ⚙ (top left of the station panel) | Scan the band, mute, forced mono, tuner sound processing, NXP patch, updates from GitHub, tuner output level, AUX input, reconnect, app and firmware versions |
 | Back | Closes the radio, and the head unit leaves AUX. Home keeps the radio playing in the background |
-| ⋮ → Head unit audio input | Turn the automatic switch to AUX on or off, pick the head unit's AUX app, or switch now |
-| ⋮ → Firmware update | Install a XIAO firmware `.bin` file from storage, or the firmware built into the app if it has one. The button says "update available" when the app holds a newer version |
+| ⚙ → Head unit audio input | Turn the automatic switch to AUX on or off, pick the head unit's AUX app, or switch now |
+| ⚙ → Firmware update | Install a XIAO firmware `.bin` file from storage, or the firmware built into the app if it has one. The button says "update available" when the app holds a newer version |
 
 ### Switching the head unit to AUX
 
@@ -50,17 +50,17 @@ The radio's sound reaches the head unit through its AUX input, and the head unit
 
 This also happens after you've used another app that plays sound. It doesn't happen when you come back from the app's own file picker.
 
-- **Which app:** the app looks for one called "AUX", "AUX IN", "AV IN" or similar. If it can't tell, it asks once. Change it in ⋮ → Head unit audio input.
-- **Hiding the AUX screen:** allow FM Radio to **Display over other apps** (⋮ → Head unit audio input → Allow, or Settings → Apps → Special access). While switching, the app then covers the screen with a still picture of the radio, so the AUX app is never seen. Taps during that second are ignored. The picture is removed when the radio is back, or after 8 seconds at most.
+- **Which app:** the app looks for one called "AUX", "AUX IN", "AV IN" or similar. If it can't tell, it asks once. Change it in ⚙ → Head unit audio input.
+- **Hiding the AUX screen:** allow FM Radio to **Display over other apps** (⚙ → Head unit audio input → Allow, or Settings → Apps → Special access). While switching, the app then covers the screen with a still picture of the radio, so the AUX app is never seen. Taps during that second are ignored. The picture is removed when the radio is back, or after 8 seconds at most.
 - **Android 10 and newer:** these may stop an app from coming back to the front by itself. If that happens, the radio stays on the AUX app once; when you return to the radio, it explains how to fix it. The same **Display over other apps** permission fixes it.
 - **Closing the radio:** closing it with Back, or swiping it away in Recents, takes the head unit off AUX, so the radio stops. To do that, the app holds Android's audio focus for a second and plays half a second of silence, like another app starting to play. Opening the AUX app by hand still plays the radio. If the head unit kills the app without closing it, AUX stays on.
 - **If AUX doesn't always switch:** raise `settleMs` in `source/AuxSwitcher.kt` (`Timing`). That's how long the AUX app stays in front, 0.8 s by default.
 
-**Signal bars** (current station only): the level gives the bars, but noise and multipath can hold them back, so a strong station that sounds bad doesn't show full bars. The values are averaged over the last 3 seconds. ⋮ → Signal shows them live and says what holds the bars back. The thresholds are in `ui/LayoutConfig.kt`.
+**Signal bars** (current station only): the level gives the bars, but noise and multipath can hold them back, so a strong station that sounds bad doesn't show full bars. The values are averaged over the last 3 seconds. ⚙ → Signal shows them live and says what holds the bars back. The thresholds are in `ui/LayoutConfig.kt`.
 
 ## Updates from GitHub
 
-**⋮ → Updates from GitHub** reads `updates.json` from the repository (at most every 10 minutes, or with **Check again**). It needs internet on the head unit.
+**⚙ → Updates from GitHub** reads `updates.json` from the repository (at most every 10 minutes, or with **Check again**). It needs internet on the head unit.
 
 - **App:** **Download and install** downloads the APK, checks its size and SHA-256 against `updates.json`, and hands it to Android's installer, which asks you to confirm. The first time, Android asks you to allow FM Radio to install apps (**Allow** opens that page). Updates only install over an app signed with the same key: the APKs here are debug builds signed with the debug key of the PC that built them, so keep building on that PC (or keep `~/.android/debug.keystore`).
 - **Radio firmware:** **Get it** (or **Download** in the firmware dialog) downloads the `.bin`, checks it the same way, and shows it as the file to install. Then tap **Install** as usual.
