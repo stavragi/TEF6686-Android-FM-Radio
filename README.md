@@ -15,6 +15,7 @@ An NXP TEF6686 FM tuner controlled from an Android car head unit.
 - `docs/usb-protocol.md`: the commands and events between the app and the XIAO.
 - `android/`: the head unit app (Kotlin, Jetpack Compose). See `android/README.md`.
 - `apk/fm-radio-debug.apk`: a ready-built debug APK of the app. It doesn't contain the XIAO firmware, because Windows Defender wrongly flags the APK when it does (see [android/README.md](android/README.md#build-and-install)).
+- `firmware/xiao-firmware-0.3.0.bin`: the ready-built XIAO firmware (0.3.0). Install it from the app (⋮ → Firmware update) or flash it over USB. Windows Defender may wrongly flag this file too.
 
 Audio doesn't go through the XIAO yet: the tuner's L/R outputs go straight to the head unit's AUX input.
 
@@ -83,7 +84,7 @@ You should see JSON lines such as `{"t":"status","freq":101800,"level":52.3,...}
 
 After the first flash with a USB cable (firmware 0.2.0 or newer), the XIAO can be updated from the head unit. The XIAO can stay where it is behind the dash, and no computer is needed.
 
-1. Build the firmware (`pio run -d firmware`) and copy `firmware/.pio/build/xiao_esp32s3/firmware.bin` to a USB stick or to the head unit's storage.
+1. Take the ready-built `firmware/xiao-firmware-0.3.0.bin`, or build the firmware (`pio run -d firmware`) and use `firmware/.pio/build/xiao_esp32s3/firmware.bin`. Copy it to a USB stick or to the head unit's storage.
 2. In the app, open **⋮ → Firmware update**, tap **Choose a firmware file…**, pick the file, then tap **Install**.
 
 If the app was built with the firmware inside (`fmradio.firmwareBin` in `android/gradle.properties`), you can instead tap **Install** next to "Included in this app".
