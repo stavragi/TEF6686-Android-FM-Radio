@@ -1,14 +1,14 @@
 {
     "app":  {
-                "version":  "0.6.0",
-                "code":  13,
-                "url":  "https://raw.githubusercontent.com/stavragi/TEF6686-Android-FM-Radio/82fdba6ad450f227d4e6a06f978e3c09725d631f/apk/fm-radio-debug.apk",
-                "sha256":  "e7a3c653461d8a77915c95e3116acd6d06ed3ef5c4f5a3612aa4c1072332c108",
-                "size":  9953410
+                "version":  "0.6.1",
+                "code":  14,
+                "url":  "https://raw.githubusercontent.com/stavragi/TEF6686-Android-FM-Radio/2e9c91c096c2739c480cd500815f8a4d3558ce48/apk/fm-radio-debug.apk",
+                "sha256":  "3c0f859baf36f9fd30f30e826e32fe083b76f4895b9f8b1940ff47064f5e4161",
+                "size":  9970160
             },
     "firmware":  {
                      "version":  "0.3.6",
-                     "url":  "https://raw.githubusercontent.com/stavragi/TEF6686-Android-FM-Radio/82fdba6ad450f227d4e6a06f978e3c09725d631f/firmware/xiao-firmware-0.3.6.bin",
+                     "url":  "https://raw.githubusercontent.com/stavragi/TEF6686-Android-FM-Radio/2e9c91c096c2739c480cd500815f8a4d3558ce48/firmware/xiao-firmware-0.3.6.bin",
                      "sha256":  "570a9096ff46e25609b2248857ed5f50867064dbba5ecd195ecc42299af36549",
                      "size":  350768
                  }
