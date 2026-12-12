@@ -97,14 +97,6 @@ fun PresetTile(
                 modifier = Modifier.size(dimens.buttonIconSize),
             )
         } else {
-            SignalBars(
-                levelDbuv = preset.levelDbuv,
-                barWidth = dimens.tileSignalBarWidth,
-                height = dimens.tileSignalHeight,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(dimens.tilePadding),
-            )
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(horizontal = dimens.tilePadding),

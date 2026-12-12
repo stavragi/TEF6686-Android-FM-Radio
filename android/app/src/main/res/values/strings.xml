@@ -19,6 +19,15 @@
     <string name="band_fm">FM</string>
     <string name="level_dbuv">%1$d dBµV</string>
     <string name="signal_bars">Signal %1$d of %2$d</string>
+    <string name="signal_section">Signal (average of the last 3 seconds)</string>
+    <string name="signal_values">Level %1$d dBµV · Noise %2$d%% · Multipath %3$d%%</string>
+    <string name="signal_level_only">Level %1$d dBµV</string>
+    <string name="signal_none">No reading yet</string>
+    <string name="signal_clean">Strong and clean: full bars</string>
+    <string name="signal_limit_level">Fewer bars: the signal is weak</string>
+    <string name="signal_limit_noise">Fewer bars: noise (a weak signal or interference)</string>
+    <string name="signal_limit_multipath">Fewer bars: multipath (echoes from buildings or hills)</string>
+    <string name="signal_hint">Clean reception has noise and multipath under 10 percent. Forced mono cuts the hiss on weak stations.</string>
     <string name="seeking">Seeking…</string>
     <string name="scanning">Scanning the band…</string>
     <string name="tuning_ruler">Tuning dial. Tap or drag to tune</string>

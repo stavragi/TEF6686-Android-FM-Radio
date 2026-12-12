@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.headunit.fmradio.BuildConfig
 import com.headunit.fmradio.R
 import com.headunit.fmradio.data.RadioActivity
+import com.headunit.fmradio.data.SignalReading
 import com.headunit.fmradio.ui.AuxUi
 import com.headunit.fmradio.ui.LayoutConfig
 import com.headunit.fmradio.ui.RadioActions
@@ -31,7 +32,7 @@ import com.headunit.fmradio.ui.RadioUiState
 import com.headunit.fmradio.ui.theme.RadioTheme
 import kotlin.math.roundToInt
 
-/** Options that don't fit on the main screen: scan, mute, mono, tuner level, AUX input, firmware, device info. */
+/** Options that don't fit on the main screen: scan, mute, mono, signal details, tuner level, AUX input, firmware, versions. */
 @Composable
 fun MoreDialog(
     state: RadioUiState,
@@ -73,6 +74,8 @@ fun MoreDialog(
 
                 SettingSwitch(stringResource(R.string.mute), state.mute, state.ready, actions::setMute)
                 SettingSwitch(stringResource(R.string.forced_mono), state.mono, state.ready, actions::setMono)
+
+                if (state.ready) SignalSection(state.signal)
 
                 var level by remember(state.volumeDb) { mutableFloatStateOf(state.volumeDb.toFloat()) }
                 Column {
@@ -128,6 +131,48 @@ fun MoreDialog(
             }
         },
     )
+}
+
+/** Live signal values behind the bars, to judge reception and antenna changes. */
+@Composable
+private fun SignalSection(signal: SignalReading?) {
+    val colors = RadioTheme.colors
+    val type = RadioTheme.typography
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.signal_section), style = type.label, color = colors.textSecondary)
+        val noise = signal?.noisePct
+        val multipath = signal?.multipathPct
+        Text(
+            when {
+                signal == null -> stringResource(R.string.signal_none)
+                noise == null || multipath == null -> stringResource(R.string.signal_level_only, signal.levelDbuv.roundToInt())
+                else -> stringResource(
+                    R.string.signal_values,
+                    signal.levelDbuv.roundToInt(),
+                    noise.roundToInt(),
+                    multipath.roundToInt(),
+                )
+            },
+            style = type.dialogBody,
+        )
+        if (signal != null) {
+            val limit = signalLimit(signal)
+            Text(
+                stringResource(
+                    when (limit) {
+                        null -> R.string.signal_clean
+                        SignalLimit.Level -> R.string.signal_limit_level
+                        SignalLimit.Multipath -> R.string.signal_limit_multipath
+                        SignalLimit.Noise -> R.string.signal_limit_noise
+                    },
+                ),
+                style = type.label,
+                color = if (limit == null) colors.accent else colors.warning,
+            )
+        }
+        Text(stringResource(R.string.signal_hint), style = type.label, color = colors.textSecondary)
+    }
 }
 
 /** Head unit audio input: switch to AUX by itself, which app does it, switch now. */

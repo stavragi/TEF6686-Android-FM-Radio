@@ -48,7 +48,7 @@ class RadioRepository(context: Context) : UpdateLink {
         val target = khz.coerceIn(band.minKhz, band.maxKhz)
         if (send(RadioCommand.Tune(target))) {
             // Show the new frequency straight away; the XIAO confirms it shortly after.
-            _state.update { it.copy(freqKhz = target, pi = "", ps = "", radioText = "", levelDbuv = null) }
+            _state.update { it.copy(freqKhz = target, pi = "", ps = "", radioText = "", signalReadings = emptyList()) }
         }
     }
 
@@ -117,16 +117,19 @@ class RadioRepository(context: Context) : UpdateLink {
             }
 
             is RadioEvent.Status -> _state.update { s ->
-                val level = e.levelDbuv
+                // Average only readings from this frequency: start over after a tune.
+                val earlier = if (e.freqKhz == s.freqKhz) s.signalReadings else emptyList()
+                val reading = e.levelDbuv?.let {
+                    SignalReading(it, e.noisePct, e.multipathPct, e.offsetKhz, e.bandwidthKhz)
+                }
                 s.copy(
                     chipReady = true,
                     freqKhz = e.freqKhz,
-                    levelDbuv = level,
+                    signalReadings = if (reading == null) earlier else (earlier + reading).takeLast(SignalReading.AVERAGE_OF),
                     stereo = e.stereo,
                     mute = e.mute,
                     mono = e.mono,
                     volumeDb = e.volumeDb,
-                    stationLevels = if (level != null) s.stationLevels + (e.freqKhz to level) else s.stationLevels,
                 )
             }
 
@@ -136,7 +139,7 @@ class RadioRepository(context: Context) : UpdateLink {
 
             is RadioEvent.Seek -> _state.update { s ->
                 if (e.state == "start") {
-                    s.copy(activity = RadioActivity.Seeking, pi = "", ps = "", radioText = "", levelDbuv = null)
+                    s.copy(activity = RadioActivity.Seeking, pi = "", ps = "", radioText = "", signalReadings = emptyList())
                 } else {
                     s.copy(activity = RadioActivity.Idle, freqKhz = e.freqKhz ?: s.freqKhz)
                 }
@@ -144,14 +147,10 @@ class RadioRepository(context: Context) : UpdateLink {
 
             is RadioEvent.Scan -> _state.update { s ->
                 if (e.state == "start") {
-                    s.copy(activity = RadioActivity.Scanning, stationLevels = emptyMap())
+                    s.copy(activity = RadioActivity.Scanning)
                 } else {
                     s.copy(activity = RadioActivity.Idle)
                 }
-            }
-
-            is RadioEvent.Station -> _state.update { s ->
-                s.copy(stationLevels = s.stationLevels + (e.freqKhz to e.levelDbuv))
             }
 
             is RadioEvent.Boot -> {
@@ -169,7 +168,8 @@ class RadioRepository(context: Context) : UpdateLink {
                 _messages.tryEmit(UserMessage.Rejected(e.message))
             }
 
-            is RadioEvent.Ok, is RadioEvent.Firmware, RadioEvent.Pong -> Unit
+            // Stations found by a scan aren't kept: the preset tiles show no signal.
+            is RadioEvent.Station, is RadioEvent.Ok, is RadioEvent.Firmware, RadioEvent.Pong -> Unit
         }
     }
 }

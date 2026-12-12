@@ -63,8 +63,8 @@ fun NowPlayingPanel(
         ) {
             Text(bandLabel(state), style = type.label, color = colors.textSecondary)
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SignalBars(state.levelDbuv, barWidth = dimens.panelSignalBarWidth, height = dimens.panelSignalHeight)
-                val level = state.levelDbuv
+                SignalBars(state.signal, barWidth = dimens.panelSignalBarWidth, height = dimens.panelSignalHeight)
+                val level = state.signal?.levelDbuv
                 if (level != null) {
                     Text(stringResource(R.string.level_dbuv, level.roundToInt()), style = type.label, color = colors.textSecondary)
                 }

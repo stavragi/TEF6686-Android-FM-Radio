@@ -56,7 +56,7 @@ This also happens after you've used another app that plays sound. It doesn't hap
 - **Closing the radio:** closing it with Back, or swiping it away in Recents, takes the head unit off AUX, so the radio stops. To do that, the app holds Android's audio focus for a second and plays half a second of silence, like another app starting to play. Opening the AUX app by hand still plays the radio. If the head unit kills the app without closing it, AUX stays on.
 - **If AUX doesn't always switch:** raise `settleMs` in `source/AuxSwitcher.kt` (`Timing`). That's how long the AUX app stays in front, 0.8 s by default.
 
-Preset signal bars fill in after a band scan (⋮ → Scan band). The current station's bars update live.
+**Signal bars** (current station only): the level gives the bars, but noise and multipath can hold them back, so a strong station that sounds bad doesn't show full bars. The values are averaged over the last 3 seconds. ⋮ → Signal shows them live and says what holds the bars back. The thresholds are in `ui/LayoutConfig.kt`.
 
 ## Where to change things
 
@@ -103,4 +103,4 @@ usb/         UsbRadioLink + CdcAcmPort (finds the XIAO, permission, serial port)
   - the firmware file checks;
   - the update transfer against a simulated XIAO: lost replies, a damaged file, rollback, a XIAO that doesn't come back, and cancelling;
   - the AUX switching: the round trip, hiding the AUX app, a blocked way back, leaving AUX when the radio closes, the USB permission dialog, and recognising the AUX app.
-- 0.3.1 runs on the head unit: switching to AUX with the AUX screen hidden works there. Leaving AUX on close, the bigger centred frequency and station name, and the app version (0.3.2) haven't been tried on it yet.
+- 0.3.2 runs on the head unit: switching to AUX with the AUX screen hidden, leaving AUX on close, the bigger frequency and station name, and the app version all work there. The new signal meter and signal details (0.3.3) haven't been tried on it yet.

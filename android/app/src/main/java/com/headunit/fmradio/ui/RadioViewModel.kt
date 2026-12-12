@@ -153,7 +153,7 @@ private fun toUiState(
     radioText = radio.radioText.trim(),
     stereo = radio.stereo,
     hasRds = radio.pi.isNotEmpty() || radio.ps.isNotBlank(),
-    levelDbuv = radio.levelDbuv,
+    signal = radio.signal,
     activity = radio.activity,
     mute = radio.mute,
     mono = radio.mono,
@@ -165,7 +165,6 @@ private fun toUiState(
                 name = it.name,
                 frequencyText = Format.mhz(it.freqKhz),
                 freqKhz = it.freqKhz,
-                levelDbuv = radio.stationLevels[it.freqKhz],
                 selected = it.freqKhz == radio.freqKhz,
             )
         }

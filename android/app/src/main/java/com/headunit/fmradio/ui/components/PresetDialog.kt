@@ -114,7 +114,7 @@ private fun NameField(name: String, onChange: (String) -> Unit, onDone: () -> Un
 private fun PresetDialogPreview() {
     RadioTheme {
         PresetDialog(
-            preset = PresetUi(0, "City FM", "101.8", 101_800, 52f, selected = true),
+            preset = PresetUi(0, "City FM", "101.8", 101_800, selected = true),
             onSave = {},
             onRename = {},
             onClear = {},

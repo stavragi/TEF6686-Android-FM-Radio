@@ -57,8 +57,6 @@ data class RadioDimens(
     val tilePadding: Dp = 10.dp,
     val panelSignalBarWidth: Dp = 6.dp,
     val panelSignalHeight: Dp = 24.dp,
-    val tileSignalBarWidth: Dp = 4.dp,
-    val tileSignalHeight: Dp = 16.dp,
     val signalBarGap: Dp = 3.dp,
 )
 

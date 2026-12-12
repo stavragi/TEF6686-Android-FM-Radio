@@ -21,7 +21,8 @@ data class RadioState(
     val chipVersion: String = "",
     val band: Band = Band(),
     val freqKhz: Int = 99_500,
-    val levelDbuv: Float? = null,
+    /** Latest readings on the tuned frequency, newest last, at most [SignalReading.AVERAGE_OF]. */
+    val signalReadings: List<SignalReading> = emptyList(),
     val stereo: Boolean = false,
     val mute: Boolean = false,
     val mono: Boolean = false,
@@ -31,9 +32,10 @@ data class RadioState(
     val radioText: String = "",
     val pty: Int = 0,
     val activity: RadioActivity = RadioActivity.Idle,
-    /** Last known signal level per frequency (from scans and live status), for the preset tiles. */
-    val stationLevels: Map<Int, Float> = emptyMap(),
-)
+) {
+    /** The signal averaged over the last few seconds; null right after tuning. */
+    val signal: SignalReading? get() = SignalReading.average(signalReadings)
+}
 
 /** Short messages for the user, shown as pop-ups. */
 sealed interface UserMessage {

@@ -11,25 +11,57 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.headunit.fmradio.R
+import com.headunit.fmradio.data.SignalReading
 import com.headunit.fmradio.ui.LayoutConfig
 import com.headunit.fmradio.ui.theme.RadioTheme
 
-/** Number of lit bars for a signal level, using LayoutConfig.SIGNAL_THRESHOLDS_DBUV. */
-fun signalBarCount(levelDbuv: Float?): Int =
-    if (levelDbuv == null) 0 else LayoutConfig.SIGNAL_THRESHOLDS_DBUV.count { levelDbuv >= it }
+/** What keeps the meter from full bars. */
+enum class SignalLimit { Level, Multipath, Noise }
 
-/** Rising bars, like a phone's signal meter. All bars are dim when [levelDbuv] is null. */
+val SIGNAL_BARS: Int get() = LayoutConfig.SIGNAL_LEVEL_DBUV.size
+
+/**
+ * Lit bars for a reading: the bars its level earns, held back by noise and multipath
+ * (thresholds in LayoutConfig). 0 without a reading.
+ */
+fun signalBarCount(signal: SignalReading?): Int {
+    if (signal == null) return 0
+    return minOf(levelBars(signal), multipathBars(signal), noiseBars(signal))
+}
+
+/** Which value holds the bars back, or null at full bars or without a reading. */
+fun signalLimit(signal: SignalReading?): SignalLimit? {
+    if (signal == null) return null
+    val bars = signalBarCount(signal)
+    return when (bars) {
+        SIGNAL_BARS -> null
+        // A weak signal is the cause when it ties, since it also raises noise.
+        levelBars(signal) -> SignalLimit.Level
+        multipathBars(signal) -> SignalLimit.Multipath
+        else -> SignalLimit.Noise
+    }
+}
+
+private fun levelBars(s: SignalReading): Int = LayoutConfig.SIGNAL_LEVEL_DBUV.count { s.levelDbuv >= it }
+
+private fun multipathBars(s: SignalReading): Int =
+    s.multipathPct?.let { m -> LayoutConfig.SIGNAL_MAX_MULTIPATH_PCT.count { m <= it } } ?: SIGNAL_BARS
+
+private fun noiseBars(s: SignalReading): Int =
+    s.noisePct?.let { n -> LayoutConfig.SIGNAL_MAX_NOISE_PCT.count { n <= it } } ?: SIGNAL_BARS
+
+/** Rising bars, like a phone's signal meter. All bars are dim when [signal] is null. */
 @Composable
 fun SignalBars(
-    levelDbuv: Float?,
+    signal: SignalReading?,
     barWidth: Dp,
     height: Dp,
     modifier: Modifier = Modifier,
 ) {
     val colors = RadioTheme.colors
     val gap = RadioTheme.dimens.signalBarGap
-    val total = LayoutConfig.SIGNAL_THRESHOLDS_DBUV.size
-    val lit = signalBarCount(levelDbuv)
+    val total = SIGNAL_BARS
+    val lit = signalBarCount(signal)
     val description = stringResource(R.string.signal_bars, lit, total)
 
     Canvas(

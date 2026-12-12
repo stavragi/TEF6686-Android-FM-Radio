@@ -3,6 +3,7 @@ package com.headunit.fmradio.ui
 import android.net.Uri
 import com.headunit.fmradio.data.Band
 import com.headunit.fmradio.data.RadioActivity
+import com.headunit.fmradio.data.SignalReading
 import com.headunit.fmradio.data.firmware.FirmwareProblem
 import com.headunit.fmradio.data.firmware.UpdateState
 import com.headunit.fmradio.source.AuxApp
@@ -23,7 +24,8 @@ data class RadioUiState(
     val radioText: String = "",
     val stereo: Boolean = false,
     val hasRds: Boolean = false,
-    val levelDbuv: Float? = null,
+    /** Averaged over the last few seconds; null right after tuning. */
+    val signal: SignalReading? = null,
     val activity: RadioActivity = RadioActivity.Idle,
     val mute: Boolean = false,
     val mono: Boolean = false,
@@ -80,7 +82,6 @@ data class PresetUi(
     val name: String,
     val frequencyText: String,
     val freqKhz: Int,
-    val levelDbuv: Float?,
     val selected: Boolean,
 )
 

@@ -29,6 +29,12 @@ sealed interface RadioEvent {
         val mute: Boolean,
         val mono: Boolean,
         val volumeDb: Int,
+        /** Ultrasonic noise (USN), %. */
+        val noisePct: Float? = null,
+        /** Wideband AM (WAM), a measure of multipath, %. */
+        val multipathPct: Float? = null,
+        val offsetKhz: Float? = null,
+        val bandwidthKhz: Float? = null,
     ) : RadioEvent
 
     data class Rds(
@@ -97,6 +103,10 @@ object RadioEventParser {
                 mute = j.optBoolean("mute"),
                 mono = j.optBoolean("mono"),
                 volumeDb = j.optInt("vol"),
+                noisePct = j.optFloatOrNull("usn"),
+                multipathPct = j.optFloatOrNull("wam"),
+                offsetKhz = j.optFloatOrNull("offset"),
+                bandwidthKhz = j.optFloatOrNull("bw"),
             )
             "rds" -> RadioEvent.Rds(
                 freqKhz = j.optInt("freq"),

@@ -89,13 +89,15 @@ Sent every 500 ms while idle, shortly after every tune, and after `STATUS`, `VOL
 | Field | Unit | Meaning |
 |---|---|---|
 | `freq` | kHz | Tuned frequency |
-| `level` | dBµV | Signal strength. For a 5-bar meter, roughly: <15 = 0, 15–25 = 1, 25–35 = 2, 35–45 = 3, 45–55 = 4, ≥55 = 5 |
-| `usn` | % | Ultrasonic noise (lower is better) |
-| `wam` | % | Multipath (lower is better) |
+| `level` | dBµV | Signal strength at the antenna input. Interference counts too, so a high level alone doesn't mean good sound |
+| `usn` | % | Ultrasonic noise (lower is better). Rises on weak signals and with interference |
+| `wam` | % | Multipath (lower is better). Rises with echoes from buildings or hills |
 | `offset` | kHz | Distance from the station's centre |
 | `bw` | kHz | IF bandwidth the tuner picked |
 | `mod` | % | Modulation depth |
 | `stereo` | bool | Stereo pilot detected |
+
+The app's meter averages the last 6 readings (3 s), gives bars for the level, and lets `usn` and `wam` hold them back (thresholds in `android/.../ui/LayoutConfig.kt`).
 
 ### `rds`: station text
 

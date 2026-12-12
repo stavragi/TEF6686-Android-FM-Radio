@@ -16,8 +16,19 @@ object LayoutConfig {
     const val NOW_PLAYING_WEIGHT = 2f
     const val PRESET_GRID_WEIGHT = 3f
 
-    // Signal meter: one bar lights up for each threshold (dBµV) the signal reaches.
-    val SIGNAL_THRESHOLDS_DBUV = floatArrayOf(15f, 25f, 35f, 45f, 55f)
+    // Signal meter. Bars come from the level, but noise and multipath can hold them
+    // back, so a strong station that sounds bad doesn't show full bars. Each list has
+    // one value per bar, from the first bar to the last; the values are averaged over
+    // the last 3 seconds. Radio options shows the live values to tune these by.
+
+    /** Level (dBµV) needed for each bar. */
+    val SIGNAL_LEVEL_DBUV = floatArrayOf(20f, 30f, 40f, 50f, 60f)
+
+    /** Most noise (TEF6686 USN, %) each bar allows. */
+    val SIGNAL_MAX_NOISE_PCT = floatArrayOf(30f, 20f, 15f, 10f, 5f)
+
+    /** Most multipath (TEF6686 WAM, %) each bar allows. */
+    val SIGNAL_MAX_MULTIPATH_PCT = floatArrayOf(30f, 20f, 15f, 10f, 5f)
 
     // Tuning ruler: a tick every 1 MHz, a label every N MHz.
     const val RULER_LABEL_EVERY_MHZ = 4
