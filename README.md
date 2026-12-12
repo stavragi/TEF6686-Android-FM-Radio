@@ -1,0 +1,107 @@
+# Head unit FM radio
+
+An NXP TEF6686 FM tuner controlled from an Android car head unit.
+
+```
+ Android head unit                      XIAO ESP32-S3                 TEF6686 module
+┌──────────────────┐   USB (serial)   ┌───────────────┐     I2C     ┌──────────────┐
+│ radio app        │ ───────────────▶ │ xiao_fm_bridge│ ──────────▶ │ tuner        │
+│                  │ ◀─────────────── │               │ ◀────────── │              │
+│ AUX in  ◀────────┼──────────────────┼───────────────┼──── L / R ──┤ audio out    │
+└──────────────────┘                  └───────────────┘             └──────────────┘
+```
+
+- `firmware/`: XIAO ESP32-S3 code (Arduino, also builds with PlatformIO).
+- `docs/usb-protocol.md`: the commands and events between the app and the XIAO.
+- `android/`: the head unit app (Kotlin, Jetpack Compose). See `android/README.md`.
+- `apk/fm-radio-debug.apk`: a ready-built debug APK of the app, with the current XIAO firmware built in.
+
+Audio doesn't go through the XIAO yet: the tuner's L/R outputs go straight to the head unit's AUX input.
+
+## Wiring
+
+| XIAO ESP32-S3 | TEF6686 module | Notes |
+|---|---|---|
+| D4 (GPIO5) | SDA | 3.3 V logic |
+| D5 (GPIO6) | SCL | 3.3 V logic |
+| GND | GND | |
+| 3V3 or 5V | VCC | Use whatever your module is rated for. Check its board or listing |
+
+- Add 4.7 kΩ pull-ups from SDA and SCL to 3.3 V if the module has none.
+- Connect the module's L, R and GND to the head unit's AUX input.
+- The XIAO is powered from the head unit's USB port.
+- If you hear alternator whine on AUX, it's a ground loop between USB and AUX ground. A ground-loop isolator on the AUX line usually fixes it.
+
+## Before the first build
+
+Open `firmware/xiao_fm_bridge/config.h` and check `TEF_XTAL_HZ` against the crystal on your TEF6686 module. The value is printed on the crystal, usually 4.000, 9.216 or 12.000 MHz. Everything else can stay at the defaults.
+
+## Build and flash
+
+### Arduino IDE
+
+1. Install the "esp32" board package by Espressif.
+2. Open `firmware/xiao_fm_bridge/xiao_fm_bridge.ino`.
+3. Board: **XIAO_ESP32S3**. USB Mode: **Hardware CDC and JTAG**. USB CDC On Boot: **Enabled**.
+4. Upload.
+
+### PlatformIO
+
+```powershell
+pio run -d firmware -t upload
+```
+
+On Windows, keep the project in a short path (for example `C:\dev\headunit-fm-radio`). Very long paths make the build fail with a `.sconsign` "No such file or directory" error.
+
+## Test without the app
+
+Open a serial monitor on the XIAO's USB port and type commands:
+
+```powershell
+pio device monitor -d firmware
+```
+
+```
+INFO
+TUNE 101.8
+SEEK +
+SCAN
+VOL -6
+MUTE 1
+```
+
+You should see JSON lines such as `{"t":"status","freq":101800,"level":52.3,...}` coming back. The XIAO's user LED is solid when the tuner is running, blinks slowly when the tuner isn't answering, and blinks fast during seek and scan.
+
+## Updating the XIAO from the app
+
+After the first flash with a USB cable (firmware 0.2.0 or newer), the XIAO can be updated from the head unit. The XIAO can stay where it is behind the dash, and no computer is needed.
+
+1. Build the firmware (`pio run -d firmware`), then build the app. The app build picks up `firmware/.pio/build/xiao_esp32s3/firmware.bin` and includes it.
+2. Install the new APK on the head unit.
+3. In the app, open **⋮ → Firmware update** and tap **Install** next to "Included in this app". To use a `.bin` file from a USB stick instead, tap **Choose a firmware file…**.
+
+- The radio keeps playing while the file is sent, which takes under a minute. Then the XIAO restarts and the app checks that the new version is running.
+- The XIAO only switches to the new firmware after the whole file has arrived and passed its checks. If anything goes wrong before that, the old firmware stays.
+- If the new firmware starts but can't talk to the app, the XIAO goes back to the previous firmware at the next reset (unplug and plug it back in).
+- The app only accepts firmware built from this project for the XIAO ESP32-S3. With Arduino IDE, use **Sketch > Export Compiled Binary** and pick the `.bin` file **without** "merged" in its name.
+- The XIAO's LED flickers quickly while it receives a firmware file.
+
+The protocol is in [docs/usb-protocol.md](docs/usb-protocol.md#firmware-update).
+
+## Troubleshooting
+
+| What you see | Likely cause |
+|---|---|
+| `no I2C answer at 0x64` | Wiring, missing pull-ups, or module not powered |
+| `chip stayed in boot state` | The chip needs NXP's patch. See `firmware/xiao_fm_bridge/tef_patch.h` |
+| `chip did not become active` | `TEF_XTAL_HZ` doesn't match the module's crystal |
+| Status events but no sound | Check the AUX wiring and the head unit's AUX source, then send `MUTE 0` and `VOL 0` |
+| Seek skips weak stations or stops on noise | Adjust the `SEEK_*` thresholds in `config.h` |
+
+## Status
+
+- The firmware (0.2.0) compiles for the XIAO ESP32-S3 (Arduino-ESP32 3.3). It hasn't been run against a real TEF6686 yet.
+- Firmware updates through the app are covered by unit tests against a simulated XIAO, but haven't been tried on real hardware yet. Before relying on them in the car, try one update on the bench, with a computer nearby in case you need to reflash over USB.
+- The TEF6686 command codes come from public TEF668x documentation and open-source drivers. The ones most worth checking on first power-up are forced mono (`MONO`) and the analog output setup.
+- RDS shows printable ASCII only. Greek and other non-ASCII RDS characters show as `?` for now.
+- The Android app (0.2.0) builds, passes lint and its unit tests. A debug APK is in `apk/`. It hasn't been run on a head unit yet.

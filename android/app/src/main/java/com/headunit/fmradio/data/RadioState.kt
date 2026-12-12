@@ -1,0 +1,43 @@
+package com.headunit.fmradio.data
+
+import com.headunit.fmradio.usb.LinkState
+
+data class Band(
+    val minKhz: Int = 87_500,
+    val maxKhz: Int = 108_000,
+    val stepKhz: Int = 100,
+)
+
+enum class RadioActivity { Idle, Seeking, Scanning }
+
+/** Everything the app knows about the radio, built from the XIAO's events. */
+data class RadioState(
+    val link: LinkState = LinkState.NoDevice,
+    val chipReady: Boolean = false,
+    val chipMessage: String = "",
+    val firmware: String = "",
+    /** Protocol version of the XIAO firmware; 2 or newer can be updated from the app. */
+    val protocol: Int = 0,
+    val chipVersion: String = "",
+    val band: Band = Band(),
+    val freqKhz: Int = 99_500,
+    val levelDbuv: Float? = null,
+    val stereo: Boolean = false,
+    val mute: Boolean = false,
+    val mono: Boolean = false,
+    val volumeDb: Int = 0,
+    val pi: String = "",
+    val ps: String = "",
+    val radioText: String = "",
+    val pty: Int = 0,
+    val activity: RadioActivity = RadioActivity.Idle,
+    /** Last known signal level per frequency (from scans and live status), for the preset tiles. */
+    val stationLevels: Map<Int, Float> = emptyMap(),
+)
+
+/** Short messages for the user, shown as pop-ups. */
+sealed interface UserMessage {
+    data object NotConnected : UserMessage
+
+    data class Rejected(val reason: String) : UserMessage
+}

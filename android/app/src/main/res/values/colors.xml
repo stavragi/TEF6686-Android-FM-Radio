@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only used before Compose draws. UI colours live in ui/theme/Theme.kt. -->
+    <color name="window_background">#FF15171B</color>
+    <color name="launcher_background">#FF173A31</color>
+    <color name="launcher_foreground">#FF5DCAA5</color>
+</resources>

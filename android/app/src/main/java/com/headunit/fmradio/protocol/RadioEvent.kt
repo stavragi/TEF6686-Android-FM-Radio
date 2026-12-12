@@ -1,0 +1,128 @@
+package com.headunit.fmradio.protocol
+
+import org.json.JSONException
+import org.json.JSONObject
+
+/** Events the XIAO sends to the app, one JSON object per line. See docs/usb-protocol.md. */
+sealed interface RadioEvent {
+    data class Chip(val ready: Boolean, val message: String) : RadioEvent
+
+    data class Info(
+        val firmware: String,
+        val protocol: Int,
+        val ready: Boolean,
+        val chipHw: String,
+        val chipSw: String,
+        val minKhz: Int,
+        val maxKhz: Int,
+        val stepKhz: Int,
+        val freqKhz: Int,
+        val volumeDb: Int,
+        val mute: Boolean,
+        val mono: Boolean,
+    ) : RadioEvent
+
+    data class Status(
+        val freqKhz: Int,
+        val levelDbuv: Float?,
+        val stereo: Boolean,
+        val mute: Boolean,
+        val mono: Boolean,
+        val volumeDb: Int,
+    ) : RadioEvent
+
+    data class Rds(
+        val freqKhz: Int,
+        val pi: String,
+        val ps: String,
+        val radioText: String,
+        val pty: Int,
+    ) : RadioEvent
+
+    /** [state] is "start", "done", "cancelled" or "error". */
+    data class Seek(val state: String, val freqKhz: Int?, val found: Boolean) : RadioEvent
+
+    /** [state] is "start", "done", "cancelled" or "error". */
+    data class Scan(val state: String, val count: Int) : RadioEvent
+
+    data class Station(val freqKhz: Int, val levelDbuv: Float) : RadioEvent
+
+    /**
+     * A command worked. Firmware updates add [next] (FWDATA: the byte offset the
+     * XIAO expects next) and [chunk] (FWBEGIN: the largest chunk it accepts).
+     */
+    data class Ok(val command: String, val next: Int? = null, val chunk: Int? = null) : RadioEvent
+
+    /** A command failed. [next] is set when a firmware update can continue from that offset. */
+    data class Error(val command: String, val message: String, val next: Int? = null) : RadioEvent
+
+    /** The XIAO has just started (power-up, reset or after a firmware update). */
+    data class Boot(val firmware: String, val protocol: Int) : RadioEvent
+
+    /** Firmware update news that isn't a reply: [state] is "aborted" or "confirmed". */
+    data class Firmware(val state: String, val message: String) : RadioEvent
+
+    data object Pong : RadioEvent
+}
+
+object RadioEventParser {
+    /** Returns null for lines that aren't valid events, so firmware debug output is ignored. */
+    fun parse(line: String): RadioEvent? {
+        if (!line.startsWith("{")) return null
+        val j = try {
+            JSONObject(line)
+        } catch (e: JSONException) {
+            return null
+        }
+        return when (j.optString("t")) {
+            "chip" -> RadioEvent.Chip(ready = j.optBoolean("ready"), message = j.optString("msg"))
+            "info" -> RadioEvent.Info(
+                firmware = j.optString("fw"),
+                protocol = j.optInt("proto"),
+                ready = j.optBoolean("ready"),
+                chipHw = j.optString("hw"),
+                chipSw = j.optString("sw"),
+                minKhz = j.optInt("min", 87_500),
+                maxKhz = j.optInt("max", 108_000),
+                stepKhz = j.optInt("step", 100),
+                freqKhz = j.optInt("freq"),
+                volumeDb = j.optInt("vol"),
+                mute = j.optBoolean("mute"),
+                mono = j.optBoolean("mono"),
+            )
+            "status" -> RadioEvent.Status(
+                freqKhz = j.optInt("freq"),
+                levelDbuv = j.optFloatOrNull("level"),
+                stereo = j.optBoolean("stereo"),
+                mute = j.optBoolean("mute"),
+                mono = j.optBoolean("mono"),
+                volumeDb = j.optInt("vol"),
+            )
+            "rds" -> RadioEvent.Rds(
+                freqKhz = j.optInt("freq"),
+                pi = j.optString("pi"),
+                ps = j.optString("ps"),
+                radioText = j.optString("rt"),
+                pty = j.optInt("pty"),
+            )
+            "seek" -> RadioEvent.Seek(
+                state = j.optString("state"),
+                freqKhz = if (j.has("freq")) j.optInt("freq") else null,
+                found = j.optBoolean("found"),
+            )
+            "scan" -> RadioEvent.Scan(state = j.optString("state"), count = j.optInt("count"))
+            "station" -> RadioEvent.Station(freqKhz = j.optInt("freq"), levelDbuv = j.optFloatOrNull("level") ?: 0f)
+            "ok" -> RadioEvent.Ok(command = j.optString("cmd"), next = j.optIntOrNull("next"), chunk = j.optIntOrNull("chunk"))
+            "err" -> RadioEvent.Error(command = j.optString("cmd"), message = j.optString("msg"), next = j.optIntOrNull("next"))
+            "boot" -> RadioEvent.Boot(firmware = j.optString("fw"), protocol = j.optInt("proto"))
+            "fw" -> RadioEvent.Firmware(state = j.optString("state"), message = j.optString("msg"))
+            "pong" -> RadioEvent.Pong
+            else -> null
+        }
+    }
+
+    private fun JSONObject.optFloatOrNull(key: String): Float? =
+        optDouble(key, Double.NaN).takeUnless { it.isNaN() }?.toFloat()
+
+    private fun JSONObject.optIntOrNull(key: String): Int? = if (has(key)) optInt(key) else null
+}

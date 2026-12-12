@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every text on screen. Add values-el/strings.xml for a Greek translation. -->
+<resources>
+    <string name="app_name">FM Radio</string>
+
+    <!-- Status bar -->
+    <string name="stereo">Stereo</string>
+    <string name="mono">Mono</string>
+    <string name="rds">RDS</string>
+    <string name="muted">Muted</string>
+    <string name="status_no_device">Radio not connected</string>
+    <string name="status_waiting_permission">Allow USB access for the radio</string>
+    <string name="status_permission_denied">USB access denied. Open ⋮ to try again</string>
+    <string name="status_usb_error">USB error: %1$s</string>
+    <string name="status_chip_not_ready">Radio module not responding</string>
+    <string name="more">More options</string>
+
+    <!-- Now playing panel -->
+    <string name="band_fm">FM</string>
+    <string name="level_dbuv">%1$d dBµV</string>
+    <string name="signal_bars">Signal %1$d of %2$d</string>
+    <string name="seeking">Seeking…</string>
+    <string name="scanning">Scanning the band…</string>
+    <string name="tuning_ruler">Tuning dial. Tap or drag to tune</string>
+    <string name="seek_down">Seek down</string>
+    <string name="seek_up">Seek up</string>
+    <string name="step_down">Step down</string>
+    <string name="step_up">Step up</string>
+
+    <!-- Presets -->
+    <string name="preset_add">Save current station here</string>
+    <string name="preset_empty">Empty preset</string>
+    <string name="preset_save_here">Save current station here</string>
+    <string name="preset_clear">Clear preset</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- More options dialog -->
+    <string name="more_title">Radio options</string>
+    <string name="scan_band">Scan band</string>
+    <string name="stop_scan">Stop scan</string>
+    <string name="mute">Mute</string>
+    <string name="forced_mono">Forced mono</string>
+    <string name="tuner_level">Tuner output level: %1$d dB</string>
+    <string name="reconnect">Reconnect</string>
+    <string name="device_info">Firmware %1$s · chip %2$s</string>
+    <string name="close">Close</string>
+
+    <!-- Firmware update -->
+    <string name="fw_open">Firmware update</string>
+    <string name="fw_open_available">Firmware update available (%1$s)</string>
+    <string name="fw_title">Radio firmware</string>
+    <string name="fw_installed">On the radio: %1$s</string>
+    <string name="fw_unknown">unknown</string>
+    <string name="fw_in_app">Included in this app: %1$s</string>
+    <string name="fw_install">Install</string>
+    <string name="fw_reinstall">Reinstall</string>
+    <string name="fw_choose_file">Choose a firmware file…</string>
+    <string name="fw_file">%1$s · version %2$s · %3$d KB</string>
+    <string name="fw_file_problem">%1$s: %2$s</string>
+    <string name="fw_note">The radio keeps playing while the file is sent, then restarts. If the new firmware doesn\'t work, the radio goes back to the previous one by itself.</string>
+    <string name="fw_not_connected">Connect the radio first.</string>
+    <string name="fw_not_supported">The firmware on the radio can\'t be updated from the app. Install version 0.2.0 or newer once with a USB cable from a computer.</string>
+    <string name="fw_sending">Sending… %1$d%%</string>
+    <string name="fw_keep_plugged">Keep the radio plugged in.</string>
+    <string name="fw_installing">Checking and installing…</string>
+    <string name="fw_restarting">Restarting the radio…</string>
+    <string name="fw_done">Done. The radio now runs firmware %1$s.</string>
+
+    <!-- Why a picked firmware file can't be installed -->
+    <string name="fw_problem_unreadable">can\'t read this file.</string>
+    <string name="fw_problem_not_firmware">this isn\'t an ESP32 firmware file.</string>
+    <string name="fw_problem_too_big">this file is too big for the radio.</string>
+    <string name="fw_problem_wrong_chip">this firmware is for a different ESP32 chip.</string>
+    <string name="fw_problem_not_app">this is the \"merged\" file. Choose the .bin file without \"merged\" in its name.</string>
+    <string name="fw_problem_not_this_project">this isn\'t firmware from this radio project.</string>
+    <string name="fw_problem_wrong_board">this firmware is for a different board.</string>
+
+    <!-- Why a firmware update failed -->
+    <string name="fw_failed_not_connected">The radio disconnected. Its firmware wasn\'t changed; try again.</string>
+    <string name="fw_failed_rejected">The radio refused the update: %1$s</string>
+    <string name="fw_failed_no_reply">The radio stopped answering. Its firmware wasn\'t changed; try again.</string>
+    <string name="fw_failed_cancelled">Update cancelled. The firmware wasn\'t changed.</string>
+    <string name="fw_failed_rolled_back">The new firmware didn\'t start properly, so the radio went back to %1$s.</string>
+    <string name="fw_failed_no_restart">The radio didn\'t come back after restarting. Unplug it and plug it in again. If the new firmware doesn\'t work, it goes back to the previous one.</string>
+
+    <!-- Pop-up messages -->
+    <string name="msg_not_connected">Radio not connected</string>
+    <string name="msg_rejected">Radio: %1$s</string>
+</resources>

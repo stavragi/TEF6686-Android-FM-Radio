@@ -1,0 +1,12 @@
+# Firmware build output (PlatformIO)
+firmware/.pio/
+firmware/.vscode/
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# The Android app has its own .gitignore in android/

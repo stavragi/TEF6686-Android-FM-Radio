@@ -1,0 +1,140 @@
+package com.headunit.fmradio.ui
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.headunit.fmradio.FmRadioApp
+import com.headunit.fmradio.data.Preset
+import com.headunit.fmradio.data.PresetStore
+import com.headunit.fmradio.data.RadioRepository
+import com.headunit.fmradio.data.RadioState
+import com.headunit.fmradio.data.UserMessage
+import com.headunit.fmradio.data.firmware.FirmwareImage
+import com.headunit.fmradio.data.firmware.FirmwareManager
+import com.headunit.fmradio.data.firmware.FirmwareState
+import com.headunit.fmradio.usb.LinkState
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+
+class RadioViewModel(
+    private val repository: RadioRepository,
+    private val presetStore: PresetStore,
+    private val firmware: FirmwareManager,
+) : ViewModel(), RadioActions {
+
+    val uiState: StateFlow<RadioUiState> =
+        combine(repository.state, presetStore.presets, firmware.state, ::toUiState)
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = toUiState(repository.state.value, presetStore.presets.value, firmware.state.value),
+            )
+
+    val messages: SharedFlow<UserMessage> = repository.messages
+
+    override fun tune(khz: Int) = repository.tune(khz)
+
+    override fun step(up: Boolean) = repository.step(up)
+
+    override fun seek(up: Boolean) = repository.seek(up)
+
+    override fun selectPreset(slot: Int) {
+        presetStore.presets.value.getOrNull(slot)?.let { repository.tune(it.freqKhz) }
+    }
+
+    override fun savePreset(slot: Int) {
+        val radio = repository.state.value
+        presetStore.save(slot, Preset(freqKhz = radio.freqKhz, name = radio.ps.trim(), pi = radio.pi))
+    }
+
+    override fun clearPreset(slot: Int) = presetStore.clear(slot)
+
+    override fun scan() = repository.scan()
+
+    override fun stopScan() = repository.stop()
+
+    override fun setMute(on: Boolean) = repository.setMute(on)
+
+    override fun setMono(on: Boolean) = repository.setMono(on)
+
+    override fun setVolume(db: Int) = repository.setVolume(db)
+
+    override fun reconnect() = repository.connect()
+
+    override fun checkFirmwareFile(uri: Uri) = firmware.checkFile(uri)
+
+    override fun installFirmware(fromApp: Boolean) = firmware.install(fromApp)
+
+    override fun cancelFirmwareUpdate() = firmware.cancel()
+
+    override fun closeFirmware() = firmware.dismiss()
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FmRadioApp
+                RadioViewModel(app.repository, app.presets, app.firmware)
+            }
+        }
+    }
+}
+
+/** First protocol version that accepts firmware updates (FWBEGIN...). */
+private const val PROTOCOL_FIRMWARE_UPDATE = 2
+
+private fun toUiState(radio: RadioState, presets: List<Preset?>, fw: FirmwareState): RadioUiState = RadioUiState(
+    link = radio.link,
+    chipReady = radio.chipReady,
+    chipMessage = radio.chipMessage,
+    freqKhz = radio.freqKhz,
+    band = radio.band,
+    stationName = radio.ps.trim(),
+    radioText = radio.radioText.trim(),
+    stereo = radio.stereo,
+    hasRds = radio.pi.isNotEmpty() || radio.ps.isNotBlank(),
+    levelDbuv = radio.levelDbuv,
+    activity = radio.activity,
+    mute = radio.mute,
+    mono = radio.mono,
+    volumeDb = radio.volumeDb,
+    presets = presets.mapIndexed { slot, preset ->
+        preset?.let {
+            PresetUi(
+                slot = slot,
+                name = it.name,
+                frequencyText = Format.mhz(it.freqKhz),
+                freqKhz = it.freqKhz,
+                levelDbuv = radio.stationLevels[it.freqKhz],
+                selected = it.freqKhz == radio.freqKhz,
+            )
+        }
+    },
+    firmware = radio.firmware,
+    chipVersion = radio.chipVersion,
+    firmwareUpdate = toFirmwareUi(radio, fw),
+)
+
+private fun toFirmwareUi(radio: RadioState, fw: FirmwareState): FirmwareUi {
+    val connected = radio.link is LinkState.Connected
+    val supported = connected && radio.protocol >= PROTOCOL_FIRMWARE_UPDATE
+    val bundled = fw.bundled?.version
+    return FirmwareUi(
+        installed = radio.firmware,
+        connected = connected,
+        supported = supported,
+        bundledVersion = bundled,
+        updateAvailable = supported && bundled != null && radio.firmware.isNotEmpty() &&
+            FirmwareImage.compareVersions(bundled, radio.firmware) > 0,
+        fileName = fw.fileName,
+        fileVersion = fw.file?.version,
+        fileSizeKb = (fw.file?.size ?: 0) / 1024,
+        fileProblem = fw.fileProblem,
+        update = fw.update,
+    )
+}

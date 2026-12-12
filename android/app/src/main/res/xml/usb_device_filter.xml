@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep in sync with usb/UsbIds.kt -->
+<resources>
+    <!-- XIAO ESP32-S3, Arduino "Hardware CDC and JTAG" mode: Espressif 0x303A:0x1001 -->
+    <usb-device vendor-id="12346" product-id="4097" />
+    <!-- XIAO ESP32-S3, TinyUSB mode: Seeed 0x2886:0x0056 -->
+    <usb-device vendor-id="10374" product-id="86" />
+</resources>

@@ -1,0 +1,213 @@
+#include "tef6686.h"
+
+#include "tef_patch.h"
+
+using namespace tef;
+
+bool Tef6686::begin(TwoWire &wire, uint8_t address, uint32_t xtalHz, uint16_t xtalType) {
+  wire_ = &wire;
+  addr_ = address;
+  patchLoaded_ = false;
+
+  wire_->beginTransmission(addr_);
+  if (wire_->endTransmission() != 0) {
+    err_ = "no I2C answer at 0x64: check SDA/SCL wiring, pull-ups and module power";
+    return false;
+  }
+
+  uint16_t st = 0;
+  if (!readState(st)) return false;
+
+  if (st == kStateBoot) {
+    static const uint8_t kInitClear[] = {0x1C, 0x00, 0x00};
+    if (!rawWrite(kInitClear, sizeof(kInitClear))) return false;
+    if (!loadPatch()) return false;
+
+    static const uint8_t kStartFirmware[] = {0x14, 0x00, 0x01};
+    if (!rawWrite(kStartFirmware, sizeof(kStartFirmware))) return false;
+    delay(50);
+    if (!readState(st)) return false;
+  }
+
+  if (st == kStateIdle) {
+    const uint16_t clock[] = {
+        static_cast<uint16_t>(xtalHz >> 16),
+        static_cast<uint16_t>(xtalHz & 0xFFFF),
+        xtalType,
+    };
+    if (!cmd(kAppl, kApplSetReferenceClock, clock, 3)) return false;
+
+    const uint16_t activate[] = {1};
+    if (!cmd(kAppl, kApplActivate, activate, 1)) return false;
+    delay(100);
+    if (!readState(st)) return false;
+  }
+
+  if (st < kStateActive || st > 10) {
+    err_ = st == kStateBoot
+               ? "chip stayed in boot state: it may need the NXP patch (see tef_patch.h)"
+               : "chip did not become active: check TEF_XTAL_HZ in config.h";
+    return false;
+  }
+  return true;
+}
+
+bool Tef6686::readState(uint16_t &state) {
+  uint16_t word = 0;
+  if (!read(kAppl, kApplGetOperationStatus, &word, 1)) return false;
+  state_ = word;
+  state = word;
+  return true;
+}
+
+bool Tef6686::readIdentity(TefIdentity &id) {
+  uint16_t w[3];
+  if (!read(kAppl, kApplGetIdentification, w, 3)) return false;
+  id.device = w[0];
+  id.hw = w[1];
+  id.sw = w[2];
+  return true;
+}
+
+bool Tef6686::tuneFm(uint16_t freq10kHz, TuneMode mode) {
+  const uint16_t p[] = {static_cast<uint16_t>(mode), freq10kHz};
+  return cmd(kFm, kFmTuneTo, p, 2);
+}
+
+bool Tef6686::readQuality(TefQuality &q) {
+  uint16_t w[7];
+  if (!read(kFm, kFmGetQualityData, w, 7)) return false;
+  q.status = w[0];
+  q.level = static_cast<int16_t>(w[1]);
+  q.usn = w[2];
+  q.wam = w[3];
+  q.offset = static_cast<int16_t>(w[4]);
+  q.bandwidth = w[5];
+  q.modulation = w[6];
+  return true;
+}
+
+bool Tef6686::readStereo(bool &stereo) {
+  uint16_t w = 0;
+  if (!read(kFm, kFmGetSignalStatus, &w, 1)) return false;
+  stereo = (w & 0x8000) != 0;
+  return true;
+}
+
+bool Tef6686::readRds(TefRdsBlock &block) {
+  uint16_t w[6];
+  if (!read(kFm, kFmGetRdsData, w, 6)) return false;
+  block.status = w[0];
+  block.a = w[1];
+  block.b = w[2];
+  block.c = w[3];
+  block.d = w[4];
+  block.errors = w[5];
+  return true;
+}
+
+bool Tef6686::setVolume(int16_t tenthsDb) {
+  const uint16_t p[] = {static_cast<uint16_t>(tenthsDb)};
+  return cmd(kAudio, kAudioSetVolume, p, 1);
+}
+
+bool Tef6686::setMute(bool mute) {
+  const uint16_t p[] = {static_cast<uint16_t>(mute ? 1 : 0)};
+  return cmd(kAudio, kAudioSetMute, p, 1);
+}
+
+bool Tef6686::setForcedMono(bool mono) {
+  // FM_Set_Stereo_Min: mode 2 = forced mono, 0 = off. Second value is the
+  // channel-separation limit used by mode 1 (not used here).
+  const uint16_t p[] = {static_cast<uint16_t>(mono ? 2 : 0), 400};
+  return cmd(kFm, kFmSetStereoMin, p, 2);
+}
+
+bool Tef6686::setDeemphasis(uint16_t tenthsUs) {
+  const uint16_t p[] = {tenthsUs};
+  return cmd(kFm, kFmSetDeemphasis, p, 1);
+}
+
+bool Tef6686::enableRds() {
+  // mode 1 = RDS decoder, restart 1 = restart decoder, interface 0 = no pin
+  const uint16_t p[] = {1, 1, 0};
+  return cmd(kFm, kFmSetRds, p, 3);
+}
+
+bool Tef6686::setAnalogOut(bool on) {
+  // signal 128 = DAC L/R analog output
+  const uint16_t p[] = {128, static_cast<uint16_t>(on ? 1 : 0)};
+  return cmd(kAudio, kAudioSetAnaOut, p, 2);
+}
+
+bool Tef6686::cmd(uint8_t module, uint8_t command, const uint16_t *params, uint8_t count) {
+  if (count > kMaxParams) {
+    err_ = "too many command parameters";
+    return false;
+  }
+  uint8_t buf[3 + 2 * kMaxParams];
+  buf[0] = module;
+  buf[1] = command;
+  buf[2] = 1;  // index, always 1
+  for (uint8_t i = 0; i < count; ++i) {
+    buf[3 + 2 * i] = static_cast<uint8_t>(params[i] >> 8);
+    buf[4 + 2 * i] = static_cast<uint8_t>(params[i] & 0xFF);
+  }
+  return rawWrite(buf, 3 + 2 * count);
+}
+
+bool Tef6686::read(uint8_t module, uint8_t command, uint16_t *out, uint8_t words) {
+  const uint8_t header[3] = {module, command, 1};
+  if (!rawWrite(header, sizeof(header))) return false;
+
+  const size_t want = static_cast<size_t>(words) * 2;
+  if (wire_->requestFrom(addr_, want) != want) {
+    err_ = "I2C read returned too few bytes";
+    return false;
+  }
+  for (uint8_t i = 0; i < words; ++i) {
+    const uint8_t hi = static_cast<uint8_t>(wire_->read());
+    const uint8_t lo = static_cast<uint8_t>(wire_->read());
+    out[i] = static_cast<uint16_t>((hi << 8) | lo);
+  }
+  return true;
+}
+
+bool Tef6686::rawWrite(const uint8_t *data, size_t len) {
+  wire_->beginTransmission(addr_);
+  wire_->write(data, len);
+  if (wire_->endTransmission() != 0) {
+    err_ = "I2C write was not acknowledged";
+    return false;
+  }
+  return true;
+}
+
+bool Tef6686::loadPatch() {
+#if TEF_HAS_PATCH
+  static const uint8_t kPatchMode[] = {0x1C, 0x00, 0x74};
+  static const uint8_t kLutMode[] = {0x1C, 0x00, 0x75};
+  static const uint8_t kInitClear[] = {0x1C, 0x00, 0x00};
+  if (!rawWrite(kPatchMode, sizeof(kPatchMode))) return false;
+  if (!loadBlob(kTefPatch, sizeof(kTefPatch))) return false;
+  if (!rawWrite(kInitClear, sizeof(kInitClear))) return false;
+  if (!rawWrite(kLutMode, sizeof(kLutMode))) return false;
+  if (!loadBlob(kTefPatchLut, sizeof(kTefPatchLut))) return false;
+  if (!rawWrite(kInitClear, sizeof(kInitClear))) return false;
+  patchLoaded_ = true;
+#endif
+  return true;
+}
+
+bool Tef6686::loadBlob(const uint8_t *data, size_t len) {
+  uint8_t buf[1 + 24];
+  buf[0] = 0x1B;
+  while (len > 0) {
+    const size_t n = len < 24 ? len : 24;
+    memcpy(buf + 1, data, n);
+    if (!rawWrite(buf, n + 1)) return false;
+    data += n;
+    len -= n;
+  }
+  return true;
+}

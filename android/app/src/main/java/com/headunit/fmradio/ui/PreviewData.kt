@@ -1,0 +1,79 @@
+package com.headunit.fmradio.ui
+
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.app.ActivityOptionsCompat
+import com.headunit.fmradio.data.firmware.FirmwareProblem
+import com.headunit.fmradio.data.firmware.UpdateFailure
+import com.headunit.fmradio.data.firmware.UpdateState
+import com.headunit.fmradio.usb.LinkState
+
+/** Sample screen states for Android Studio previews, so the layout can be tuned without hardware. */
+object PreviewData {
+    private val samplePresets: List<PresetUi?> = listOf(
+        PresetUi(0, "City FM", "101.8", 101_800, 52f, selected = true),
+        PresetUi(1, "Rock 104", "104.4", 104_400, 44f, selected = false),
+        PresetUi(2, "News 98", "98.4", 98_400, 41f, selected = false),
+        PresetUi(3, "Jazz FM", "102.9", 102_900, 33f, selected = false),
+        PresetUi(4, "Sport 94", "94.6", 94_600, 30f, selected = false),
+        PresetUi(5, "Classic", "91.2", 91_200, 22f, selected = false),
+        PresetUi(6, "", "89.0", 89_000, 16f, selected = false),
+        PresetUi(7, "Dance", "106.2", 106_200, null, selected = false),
+    ).let { it + List(LayoutConfig.PRESET_SLOTS - it.size) { null } }
+
+    /** Firmware dialog: an update is built into the app, and the user picked the wrong file. */
+    val firmwareChoose = FirmwareUi(
+        installed = "0.2.0",
+        connected = true,
+        supported = true,
+        bundledVersion = "0.3.0",
+        updateAvailable = true,
+        fileName = "xiao_fm_bridge.ino.merged.bin",
+        fileProblem = FirmwareProblem.NotAppImage,
+    )
+
+    val firmwareSending = firmwareChoose.copy(update = UpdateState.Sending(sentBytes = 151_000, totalBytes = 336_144))
+
+    val firmwareRolledBack = firmwareChoose.copy(update = UpdateState.Failed(UpdateFailure.RolledBack, "0.2.0"))
+
+    val playing = RadioUiState(
+        link = LinkState.Connected("XIAO ESP32-S3"),
+        chipReady = true,
+        freqKhz = 101_800,
+        stationName = "City FM",
+        radioText = "Artist name - song title",
+        stereo = true,
+        hasRds = true,
+        levelDbuv = 52f,
+        presets = samplePresets,
+        firmware = "0.2.0",
+        chipVersion = "0102/0205",
+        firmwareUpdate = firmwareChoose.copy(fileName = null, fileProblem = null),
+    )
+
+    val disconnected = RadioUiState(
+        link = LinkState.NoDevice,
+        presets = samplePresets.map { it?.copy(selected = false, levelDbuv = null) },
+    )
+
+    /** Lets previews of screens that open a file picker render without an Activity. */
+    @Composable
+    fun WithActivityResults(content: @Composable () -> Unit) {
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides NoActivityResults, content = content)
+    }
+
+    private object NoActivityResults : ActivityResultRegistryOwner {
+        override val activityResultRegistry: ActivityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(
+                requestCode: Int,
+                contract: ActivityResultContract<I, O>,
+                input: I,
+                options: ActivityOptionsCompat?,
+            ) = Unit
+        }
+    }
+}
