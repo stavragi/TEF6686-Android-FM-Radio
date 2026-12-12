@@ -67,6 +67,8 @@ Sent at start-up, when the tuner stops answering, and when it recovers.
 {"t":"chip","ready":false,"chip_state":0,"msg":"chip stayed in boot state: it may need the NXP patch (see tef_patch.h)"}
 ```
 
+Firmware 0.3.1 loads the NXP patch matching the chip version (102 or 205) at every start and resets the chip first, so the patch also loads after a XIAO restart. If the patched start fails, it starts the chip without the patch. `info` then shows `"patch":false`.
+
 While `ready` is false, the XIAO retries every 2 seconds.
 
 ### `info`: answer to `INFO`

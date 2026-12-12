@@ -1,27 +1,23 @@
-// Optional NXP firmware patch for the TEF668x.
+// NXP firmware patches for the TEF668x ("Lithio").
 //
-// The TEF6686 starts from ROM firmware. NXP ships patches that fix bugs in
-// that ROM, and some chips may not behave without one. The patch data is
-// NXP's, so it is not included here.
+// The TEF6686 starts from firmware in its ROM. NXP's patches fix bugs in that
+// ROM; they live in RAM, so the XIAO loads one over I2C at every chip start.
+// There is one patch (code + lookup table) per chip version:
+//   102: hw version 1.x, sw version 2.x
+//   205: hw version 2.x, sw version 5.x
+// The firmware reads the chip's version and picks the matching one
+// (see Radio::startChip). Set TEF_HAS_PATCH to 0 in config.h to never load one.
 //
-// If the chip never reaches the active state, or audio/RDS misbehave:
-//   1. Send INFO over USB and note "hw" and "sw" (the chip version).
-//   2. Get the matching patch and LUT byte arrays (open-source TEF6686
-//      projects such as PE5PVB's TEF6686_ESP32 carry them, one pair per chip
-//      version, e.g. "V102" and "V205").
-//   3. Paste the raw bytes below (no 0x1B prefixes; the loader adds them)
-//      and set TEF_HAS_PATCH to 1.
+// The patch data is NXP's. These two files are taken unchanged from the
+// open-source PE5PVB/TEF6686_ESP32 project (src/, GPL-3.0), which carries
+// them without a separate NXP licence notice.
 #pragma once
 
-#include <stdint.h>
+#include <Arduino.h>
 
-#define TEF_HAS_PATCH 0
+#include "config.h"
 
 #if TEF_HAS_PATCH
-static const uint8_t kTefPatch[] = {
-    // paste patch bytes here
-};
-static const uint8_t kTefPatchLut[] = {
-    // paste LUT bytes here
-};
+#include "Tuner_Patch_Lithio_V102_p224.h"
+#include "Tuner_Patch_Lithio_V205_p512.h"
 #endif

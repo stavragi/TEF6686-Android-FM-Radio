@@ -103,4 +103,4 @@ usb/         UsbRadioLink + CdcAcmPort (finds the XIAO, permission, serial port)
   - the firmware file checks;
   - the update transfer against a simulated XIAO: lost replies, a damaged file, rollback, a XIAO that doesn't come back, and cancelling;
   - the AUX switching: the round trip, hiding the AUX app, a blocked way back, leaving AUX when the radio closes, the USB permission dialog, and recognising the AUX app.
-- 0.3.2 runs on the head unit: switching to AUX with the AUX screen hidden, leaving AUX on close, the bigger frequency and station name, and the app version all work there. The new signal meter and signal details (0.3.3) haven't been tried on it yet, nor the tuner sound processing switch (0.4.0, shown with firmware 0.3.0 or newer).
+- 0.3.2 runs on the head unit: switching to AUX with the AUX screen hidden, leaving AUX on close, the bigger frequency and station name, and the app version all work there. The new signal meter and signal details (0.3.3) haven't been tried on it yet, nor the tuner sound processing switch (0.4.0, shown with firmware 0.3.0 or newer), nor the "NXP patch" note next to the chip version (0.4.1, with firmware 0.3.1).

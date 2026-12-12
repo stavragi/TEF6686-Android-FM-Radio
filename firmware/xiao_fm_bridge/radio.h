@@ -33,6 +33,7 @@ class Radio {
   enum class Op : uint8_t { None, Seek, Scan };
 
   bool initChip();
+  bool startChip();
   bool configureChip();
   bool tuneChip(uint32_t khz);
   void onTuned(uint32_t khz);

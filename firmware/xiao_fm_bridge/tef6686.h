@@ -87,7 +87,12 @@ class Tef6686 {
  public:
   // Brings the chip from power-on to the active state. Safe to call again
   // when the chip is already running (it then only checks the state).
-  bool begin(TwoWire &wire, uint8_t address, uint32_t xtalHz, uint16_t xtalType);
+  // patchVersion: 0 = start from ROM only, 102 or 205 = load that NXP patch
+  // first (only possible while the chip is in its boot state).
+  bool begin(TwoWire &wire, uint8_t address, uint32_t xtalHz, uint16_t xtalType,
+             uint16_t patchVersion = 0);
+  // Puts the chip back into its boot state.
+  void reset(TwoWire &wire, uint8_t address);
 
   bool readState(uint16_t &state);
   bool readIdentity(TefIdentity &id);
@@ -118,7 +123,7 @@ class Tef6686 {
   bool cmd(uint8_t module, uint8_t command, const uint16_t *params, uint8_t count);
   bool read(uint8_t module, uint8_t command, uint16_t *out, uint8_t words);
   bool rawWrite(const uint8_t *data, size_t len);
-  bool loadPatch();
+  bool loadPatch(uint16_t version);
   bool loadBlob(const uint8_t *data, size_t len);
 
   TwoWire *wire_ = nullptr;

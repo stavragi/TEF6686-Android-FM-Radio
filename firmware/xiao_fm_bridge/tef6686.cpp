@@ -5,7 +5,8 @@
 
 using namespace tef;
 
-bool Tef6686::begin(TwoWire &wire, uint8_t address, uint32_t xtalHz, uint16_t xtalType) {
+bool Tef6686::begin(TwoWire &wire, uint8_t address, uint32_t xtalHz, uint16_t xtalType,
+                    uint16_t patchVersion) {
   wire_ = &wire;
   addr_ = address;
   patchLoaded_ = false;
@@ -22,7 +23,10 @@ bool Tef6686::begin(TwoWire &wire, uint8_t address, uint32_t xtalHz, uint16_t xt
   if (st == kStateBoot) {
     static const uint8_t kInitClear[] = {0x1C, 0x00, 0x00};
     if (!rawWrite(kInitClear, sizeof(kInitClear))) return false;
-    if (!loadPatch()) return false;
+    if (patchVersion != 0) {
+      delay(100);
+      if (!loadPatch(patchVersion)) return false;
+    }
 
     static const uint8_t kStartFirmware[] = {0x14, 0x00, 0x01};
     if (!rawWrite(kStartFirmware, sizeof(kStartFirmware))) return false;
@@ -51,6 +55,19 @@ bool Tef6686::begin(TwoWire &wire, uint8_t address, uint32_t xtalHz, uint16_t xt
     return false;
   }
   return true;
+}
+
+void Tef6686::reset(TwoWire &wire, uint8_t address) {
+  // Software reset back to the boot state, so a patch can be loaded even when
+  // the chip kept running while the XIAO restarted. The chip may not
+  // acknowledge it, so the result is not checked.
+  static const uint8_t kReset[] = {0x1E, 0x5A, 0x01, 0x5A, 0x5A};
+  wire.beginTransmission(address);
+  wire.write(kReset, sizeof(kReset));
+  wire.endTransmission();
+  patchLoaded_ = false;
+  state_ = 0xFFFF;
+  delay(100);
 }
 
 bool Tef6686::readState(uint16_t &state) {
@@ -207,20 +224,45 @@ bool Tef6686::rawWrite(const uint8_t *data, size_t len) {
   return true;
 }
 
-bool Tef6686::loadPatch() {
+bool Tef6686::loadPatch(uint16_t version) {
 #if TEF_HAS_PATCH
+  const uint8_t *patch = nullptr;
+  const uint8_t *lut = nullptr;
+  size_t patchLen = 0;
+  size_t lutLen = 0;
+  if (version == 102) {
+    patch = pPatchBytes102;
+    patchLen = PatchSize102;
+    lut = pLutBytes102;
+    lutLen = LutSize102;
+  } else if (version == 205) {
+    patch = pPatchBytes205;
+    patchLen = PatchSize205;
+    lut = pLutBytes205;
+    lutLen = LutSize205;
+  } else {
+    err_ = "no NXP patch for this chip version";
+    return false;
+  }
+  // Same order and pauses as the open-source drivers: code first, then the
+  // lookup table, each between "enter mode" and "leave mode" writes.
   static const uint8_t kPatchMode[] = {0x1C, 0x00, 0x74};
   static const uint8_t kLutMode[] = {0x1C, 0x00, 0x75};
   static const uint8_t kInitClear[] = {0x1C, 0x00, 0x00};
   if (!rawWrite(kPatchMode, sizeof(kPatchMode))) return false;
-  if (!loadBlob(kTefPatch, sizeof(kTefPatch))) return false;
+  if (!loadBlob(patch, patchLen)) return false;
   if (!rawWrite(kInitClear, sizeof(kInitClear))) return false;
+  delay(100);
   if (!rawWrite(kLutMode, sizeof(kLutMode))) return false;
-  if (!loadBlob(kTefPatchLut, sizeof(kTefPatchLut))) return false;
+  if (!loadBlob(lut, lutLen)) return false;
   if (!rawWrite(kInitClear, sizeof(kInitClear))) return false;
   patchLoaded_ = true;
-#endif
   return true;
+#else
+  (void)version;
+  err_ = "built without NXP patches (TEF_HAS_PATCH 0)";
+  return false;
+#endif
 }
 
 bool Tef6686::loadBlob(const uint8_t *data, size_t len) {
@@ -230,6 +272,7 @@ bool Tef6686::loadBlob(const uint8_t *data, size_t len) {
     const size_t n = len < 24 ? len : 24;
     memcpy(buf + 1, data, n);
     if (!rawWrite(buf, n + 1)) return false;
+    delay(2);
     data += n;
     len -= n;
   }

@@ -111,7 +111,7 @@ class RadioRepository(context: Context) : UpdateLink {
                     chipReady = e.ready,
                     firmware = e.firmware,
                     protocol = e.protocol,
-                    chipVersion = "${e.chipHw}/${e.chipSw}",
+                    chipVersion = "${e.chipHw}/${e.chipSw}" + if (e.patch) " · NXP patch" else "",
                     band = Band(e.minKhz, e.maxKhz, e.stepKhz),
                     freqKhz = if (e.freqKhz > 0) e.freqKhz else it.freqKhz,
                     volumeDb = e.volumeDb,

@@ -63,7 +63,7 @@ void Radio::loop() {
 
 bool Radio::initChip() {
   lastInitTry_ = millis();
-  if (!tef_.begin(Wire, TEF_I2C_ADDR, TEF_XTAL_HZ, TEF_XTAL_TYPE) || !configureChip()) {
+  if (!startChip()) {
     ready_ = false;
     sendChip(tef_.lastError());
     return false;
@@ -73,6 +73,29 @@ bool Radio::initChip() {
   sendChip(nullptr);
   if (tuneChip(freqKhz_)) onTuned(freqKhz_);
   return true;
+}
+
+// Starts the chip with the NXP patch that matches its version. The version is
+// learned once from the unpatched chip and saved. If the patched start fails,
+// the chip runs without a patch and the version is learned again next time.
+bool Radio::startChip() {
+#if TEF_HAS_PATCH
+  uint16_t ver = prefs.getUShort("tefver", 0);
+  tef_.reset(Wire, TEF_I2C_ADDR);  // back to boot state, also after a XIAO restart
+  if (ver != 102 && ver != 205) {
+    if (!tef_.begin(Wire, TEF_I2C_ADDR, TEF_XTAL_HZ, TEF_XTAL_TYPE)) return false;
+    TefIdentity id;
+    if (!tef_.readIdentity(id)) return false;
+    ver = static_cast<uint16_t>((id.hw >> 8) * 100 + (id.sw >> 8));
+    if (ver != 102 && ver != 205) return configureChip();  // no patch for this version
+    prefs.putUShort("tefver", ver);
+    tef_.reset(Wire, TEF_I2C_ADDR);
+  }
+  if (tef_.begin(Wire, TEF_I2C_ADDR, TEF_XTAL_HZ, TEF_XTAL_TYPE, ver)) return configureChip();
+  prefs.remove("tefver");
+  tef_.reset(Wire, TEF_I2C_ADDR);
+#endif
+  return tef_.begin(Wire, TEF_I2C_ADDR, TEF_XTAL_HZ, TEF_XTAL_TYPE) && configureChip();
 }
 
 bool Radio::configureChip() {
