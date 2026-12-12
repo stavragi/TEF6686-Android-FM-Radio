@@ -1,5 +1,6 @@
 #include "tef6686.h"
 
+#include "config.h"
 #include "tef_patch.h"
 
 using namespace tef;
@@ -126,6 +127,29 @@ bool Tef6686::setForcedMono(bool mono) {
 bool Tef6686::setDeemphasis(uint16_t tenthsUs) {
   const uint16_t p[] = {tenthsUs};
   return cmd(kFm, kFmSetDeemphasis, p, 1);
+}
+
+bool Tef6686::setSoundProcessing(bool on) {
+  // Command numbers and parameter order follow NXP's TEF668x user manual as
+  // used by open-source TEF6686 drivers. Mode 0 always means off.
+  const uint16_t onOff = on ? 1 : 0;
+  // Level/noise/multipath controls use mode 3 for "on".
+  const uint16_t dyn = on ? 3 : 0;
+
+  const uint16_t bw[] = {1, DSP_BW_AUTO_MAX, DSP_BW_SENSITIVITY, DSP_BW_LOW_LEVEL};
+  if (!cmd(kFm, kFmSetBandwidth, bw, 4)) return false;
+  if (!cmd(kFm, kFmSetMphSuppression, &onOff, 1)) return false;
+  if (!cmd(kFm, kFmSetChannelEqualizer, &onOff, 1)) return false;
+  const uint16_t nb[] = {onOff, DSP_NB_SENSITIVITY};
+  if (!cmd(kFm, kFmSetNoiseBlanker, nb, 2)) return false;
+  const uint16_t sm[] = {onOff, DSP_SOFTMUTE_MAX};
+  if (!cmd(kFm, kFmSetSoftmuteMax, sm, 2)) return false;
+  const uint16_t hc[] = {dyn, DSP_HIGHCUT_START, DSP_HIGHCUT_SLOPE};
+  if (!cmd(kFm, kFmSetHighcutLevel, hc, 3)) return false;
+  if (!cmd(kFm, kFmSetHighcutNoise, hc, 3)) return false;
+  if (!cmd(kFm, kFmSetHighcutMph, hc, 3)) return false;
+  const uint16_t hcMax[] = {onOff, DSP_HIGHCUT_MAX_HZ};
+  return cmd(kFm, kFmSetHighcutMax, hcMax, 2);
 }
 
 bool Tef6686::enableRds() {

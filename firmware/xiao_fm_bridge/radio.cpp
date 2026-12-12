@@ -28,6 +28,7 @@ void Radio::begin() {
   volumeDb_ = prefs.getChar("vol", 0);
   if (volumeDb_ < VOL_MIN_DB || volumeDb_ > VOL_MAX_DB) volumeDb_ = 0;
   mono_ = prefs.getBool("mono", false);
+  dsp_ = prefs.getBool("dsp", true);
 
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, I2C_CLOCK_HZ);
   delay(TEF_POWERUP_DELAY_MS);
@@ -80,6 +81,8 @@ bool Radio::configureChip() {
   if (!tef_.enableRds()) return false;
   if (!tef_.setVolume(static_cast<int16_t>(volumeDb_ * 10))) return false;
   if (mono_ && !tef_.setForcedMono(true)) return false;
+  // Sound processing is a nice-to-have: if the chip refuses it, still play.
+  tef_.setSoundProcessing(dsp_);
   return tef_.setMute(mute_);
 }
 
@@ -151,6 +154,14 @@ const char *Radio::setMono(bool mono) {
   return nullptr;
 }
 
+const char *Radio::setSoundProcessing(bool on) {
+  if (ready_ && !tef_.setSoundProcessing(on)) return tef_.lastError();
+  dsp_ = on;
+  markDirty();
+  nextStatusAt_ = millis();
+  return nullptr;
+}
+
 // ---------------------------------------------------------------------------
 // Events
 // ---------------------------------------------------------------------------
@@ -161,12 +172,13 @@ void Radio::sendInfo() {
   hostlink::event(
       "{\"t\":\"info\",\"fw\":\"%s\",\"proto\":%d,\"ready\":%s,\"chip_state\":%u,"
       "\"device\":\"%04X\",\"hw\":\"%04X\",\"sw\":\"%04X\",\"xtal\":%lu,\"patch\":%s,"
-      "\"min\":%lu,\"max\":%lu,\"step\":%lu,\"freq\":%lu,\"vol\":%d,\"mute\":%s,\"mono\":%s}",
+      "\"min\":%lu,\"max\":%lu,\"step\":%lu,\"freq\":%lu,\"vol\":%d,\"mute\":%s,\"mono\":%s,\"dsp\":%s}",
       FW_VERSION, PROTOCOL_VERSION, boolStr(ready_), tef_.state(), haveId ? id.device : 0,
       haveId ? id.hw : 0, haveId ? id.sw : 0, static_cast<unsigned long>(TEF_XTAL_HZ),
       boolStr(tef_.patchLoaded()), static_cast<unsigned long>(FM_MIN_KHZ),
       static_cast<unsigned long>(FM_MAX_KHZ), static_cast<unsigned long>(FM_STEP_KHZ),
-      static_cast<unsigned long>(freqKhz_), volumeDb_, boolStr(mute_), boolStr(mono_));
+      static_cast<unsigned long>(freqKhz_), volumeDb_, boolStr(mute_), boolStr(mono_),
+      boolStr(dsp_));
 }
 
 const char *Radio::sendStatus() {
@@ -180,10 +192,10 @@ const char *Radio::sendStatus() {
   ioFailures_ = 0;
   hostlink::event(
       "{\"t\":\"status\",\"freq\":%lu,\"level\":%.1f,\"usn\":%.1f,\"wam\":%.1f,"
-      "\"offset\":%.1f,\"bw\":%.1f,\"mod\":%.1f,\"stereo\":%s,\"mute\":%s,\"mono\":%s,\"vol\":%d}",
+      "\"offset\":%.1f,\"bw\":%.1f,\"mod\":%.1f,\"stereo\":%s,\"mute\":%s,\"mono\":%s,\"dsp\":%s,\"vol\":%d}",
       static_cast<unsigned long>(freqKhz_), q.level / 10.0, q.usn / 10.0, q.wam / 10.0,
       q.offset / 10.0, q.bandwidth / 10.0, q.modulation / 10.0, boolStr(stereo), boolStr(mute_),
-      boolStr(mono_), volumeDb_);
+      boolStr(mono_), boolStr(dsp_), volumeDb_);
   return nullptr;
 }
 
@@ -373,6 +385,7 @@ void Radio::saveIfDue() {
   if (prefs.getUInt("freq", 0) != freqKhz_) prefs.putUInt("freq", freqKhz_);
   if (prefs.getChar("vol", 0) != volumeDb_) prefs.putChar("vol", static_cast<int8_t>(volumeDb_));
   if (prefs.getBool("mono", false) != mono_) prefs.putBool("mono", mono_);
+  if (prefs.getBool("dsp", true) != dsp_) prefs.putBool("dsp", dsp_);
 }
 
 void Radio::updateLed() {

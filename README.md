@@ -109,8 +109,8 @@ The protocol is in [docs/usb-protocol.md](docs/usb-protocol.md#firmware-update).
 
 ## Status
 
-- The firmware (0.2.0) compiles for the XIAO ESP32-S3 (Arduino-ESP32 3.3). It hasn't been run against a real TEF6686 yet.
+- The firmware (0.3.0) compiles for the XIAO ESP32-S3 (Arduino-ESP32 3.3). It hasn't been run against a real TEF6686 yet.
 - Firmware updates through the app are covered by unit tests against a simulated XIAO, but haven't been tried on real hardware yet. Before relying on them in the car, try one update on the bench, with a computer nearby in case you need to reflash over USB.
 - The TEF6686 command codes come from public TEF668x documentation and open-source drivers. The ones most worth checking on first power-up are forced mono (`MONO`) and the analog output setup.
 - RDS shows printable ASCII only. Greek and other non-ASCII RDS characters show as `?` for now.
-- The Android app (0.3.3) builds, passes lint and its unit tests. A debug APK is in `apk/`. Version 0.3.2 runs on a head unit, including the automatic switch to AUX, leaving AUX when the radio closes, and the bigger frequency and station name. The signal meter that also weighs noise and multipath (0.3.3) hasn't been tried on one yet.
+- The Android app (0.4.0) builds, passes lint and its unit tests. A debug APK is in `apk/`. Version 0.3.2 runs on a head unit, including the automatic switch to AUX, leaving AUX when the radio closes, and the bigger frequency and station name. The signal meter that also weighs noise and multipath (0.3.3) hasn't been tried on one yet, nor the tuner sound processing switch (0.4.0, needs firmware 0.3.0).

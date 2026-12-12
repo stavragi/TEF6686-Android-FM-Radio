@@ -37,7 +37,7 @@ On the first run, plug in the XIAO. Android asks whether FM Radio may use the de
 | Empty preset tile (+) | Saves the current station there |
 | Preset tile | Tunes to it |
 | Long-press a tile | Replace it with the current station, rename it, or clear it. An empty name shows just the frequency |
-| ⋮ (top right) | Scan the band, mute, forced mono, tuner output level, AUX input, reconnect, app and firmware versions |
+| ⋮ (top right) | Scan the band, mute, forced mono, tuner sound processing, tuner output level, AUX input, reconnect, app and firmware versions |
 | Back | Closes the radio, and the head unit leaves AUX. Home keeps the radio playing in the background |
 | ⋮ → Head unit audio input | Turn the automatic switch to AUX on or off, pick the head unit's AUX app, or switch now |
 | ⋮ → Firmware update | Install a XIAO firmware `.bin` file from storage, or the firmware built into the app if it has one. The button says "update available" when the app holds a newer version |
@@ -103,4 +103,4 @@ usb/         UsbRadioLink + CdcAcmPort (finds the XIAO, permission, serial port)
   - the firmware file checks;
   - the update transfer against a simulated XIAO: lost replies, a damaged file, rollback, a XIAO that doesn't come back, and cancelling;
   - the AUX switching: the round trip, hiding the AUX app, a blocked way back, leaving AUX when the radio closes, the USB permission dialog, and recognising the AUX app.
-- 0.3.2 runs on the head unit: switching to AUX with the AUX screen hidden, leaving AUX on close, the bigger frequency and station name, and the app version all work there. The new signal meter and signal details (0.3.3) haven't been tried on it yet.
+- 0.3.2 runs on the head unit: switching to AUX with the AUX screen hidden, leaving AUX on close, the bigger frequency and station name, and the app version all work there. The new signal meter and signal details (0.3.3) haven't been tried on it yet, nor the tuner sound processing switch (0.4.0, shown with firmware 0.3.0 or newer).

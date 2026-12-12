@@ -33,6 +33,7 @@ Plain text, one per line. Command names are case-insensitive.
 | `VOL <dB>` | `VOL -6` | Tuner output level, −60 to +24 dB (default 0). Use the head unit's volume for normal listening |
 | `MUTE 0\|1` | `MUTE 1` | Mutes or unmutes the tuner output |
 | `MONO 0\|1` | `MONO 1` | Forces mono reception (helps weak stations) |
+| `DSP 0\|1` | `DSP 1` | Tuner sound processing: noise blanker, multipath suppression, channel equalizer, soft mute and high cut (firmware 0.3.0+, on by default, saved). Values in `config.h` |
 | `HELP` | `HELP` | Lists the commands |
 | `FWBEGIN`, `FWDATA`, `FWEND`, `FWABORT` | | Firmware update, see [Firmware update](#firmware-update) |
 
@@ -72,18 +73,18 @@ While `ready` is false, the XIAO retries every 2 seconds.
 
 ```json
 {"t":"info","fw":"0.2.0","proto":2,"ready":true,"chip_state":3,"device":"0906","hw":"0102","sw":"0205",
- "xtal":12000000,"patch":false,"min":87500,"max":108000,"step":100,"freq":101800,"vol":0,"mute":false,"mono":false}
+ "xtal":12000000,"patch":false,"min":87500,"max":108000,"step":100,"freq":101800,"vol":0,"mute":false,"mono":false,"dsp":true}
 ```
 
 `device`, `hw` and `sw` are the chip's identification words in hex (`0000` when the chip isn't ready).
 
 ### `status`: signal and settings
 
-Sent every 500 ms while idle, shortly after every tune, and after `STATUS`, `VOL`, `MUTE` and `MONO`.
+Sent every 500 ms while idle, shortly after every tune, and after `STATUS`, `VOL`, `MUTE`, `MONO` and `DSP`. Firmware 0.3.0 adds `dsp` to `info` and `status`; the app hides its switch when it is missing.
 
 ```json
 {"t":"status","freq":101800,"level":52.3,"usn":3.1,"wam":1.2,"offset":-0.4,"bw":236.0,"mod":45.0,
- "stereo":true,"mute":false,"mono":false,"vol":0}
+ "stereo":true,"mute":false,"mono":false,"dsp":true,"vol":0}
 ```
 
 | Field | Unit | Meaning |

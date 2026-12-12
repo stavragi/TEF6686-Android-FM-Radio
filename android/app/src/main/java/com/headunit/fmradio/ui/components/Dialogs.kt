@@ -74,6 +74,9 @@ fun MoreDialog(
 
                 SettingSwitch(stringResource(R.string.mute), state.mute, state.ready, actions::setMute)
                 SettingSwitch(stringResource(R.string.forced_mono), state.mono, state.ready, actions::setMono)
+                state.dsp?.let { dsp ->
+                    SettingSwitch(stringResource(R.string.sound_processing), dsp, state.ready, actions::setSoundProcessing)
+                }
 
                 if (state.ready) SignalSection(state.signal)
 

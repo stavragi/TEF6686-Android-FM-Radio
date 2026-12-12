@@ -26,6 +26,8 @@ data class RadioState(
     val stereo: Boolean = false,
     val mute: Boolean = false,
     val mono: Boolean = false,
+    /** Tuner sound processing; null when the firmware can't switch it. */
+    val dsp: Boolean? = null,
     val volumeDb: Int = 0,
     val pi: String = "",
     val ps: String = "",

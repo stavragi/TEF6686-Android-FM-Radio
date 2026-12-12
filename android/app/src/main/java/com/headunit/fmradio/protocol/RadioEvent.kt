@@ -20,6 +20,8 @@ sealed interface RadioEvent {
         val volumeDb: Int,
         val mute: Boolean,
         val mono: Boolean,
+        /** Tuner sound processing; null when the firmware is older than 0.3.0. */
+        val dsp: Boolean? = null,
     ) : RadioEvent
 
     data class Status(
@@ -35,6 +37,7 @@ sealed interface RadioEvent {
         val multipathPct: Float? = null,
         val offsetKhz: Float? = null,
         val bandwidthKhz: Float? = null,
+        val dsp: Boolean? = null,
     ) : RadioEvent
 
     data class Rds(
@@ -95,6 +98,7 @@ object RadioEventParser {
                 volumeDb = j.optInt("vol"),
                 mute = j.optBoolean("mute"),
                 mono = j.optBoolean("mono"),
+                dsp = j.optBooleanOrNull("dsp"),
             )
             "status" -> RadioEvent.Status(
                 freqKhz = j.optInt("freq"),
@@ -107,6 +111,7 @@ object RadioEventParser {
                 multipathPct = j.optFloatOrNull("wam"),
                 offsetKhz = j.optFloatOrNull("offset"),
                 bandwidthKhz = j.optFloatOrNull("bw"),
+                dsp = j.optBooleanOrNull("dsp"),
             )
             "rds" -> RadioEvent.Rds(
                 freqKhz = j.optInt("freq"),
@@ -135,4 +140,6 @@ object RadioEventParser {
         optDouble(key, Double.NaN).takeUnless { it.isNaN() }?.toFloat()
 
     private fun JSONObject.optIntOrNull(key: String): Int? = if (has(key)) optInt(key) else null
+
+    private fun JSONObject.optBooleanOrNull(key: String): Boolean? = if (has(key)) optBoolean(key) else null
 }

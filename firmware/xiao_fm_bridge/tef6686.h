@@ -17,7 +17,16 @@ enum Module : uint8_t {
 
 // FM module commands
 constexpr uint8_t kFmTuneTo = 1;
+constexpr uint8_t kFmSetBandwidth = 10;
+constexpr uint8_t kFmSetMphSuppression = 20;
+constexpr uint8_t kFmSetChannelEqualizer = 22;
+constexpr uint8_t kFmSetNoiseBlanker = 23;
 constexpr uint8_t kFmSetDeemphasis = 31;
+constexpr uint8_t kFmSetSoftmuteMax = 45;
+constexpr uint8_t kFmSetHighcutLevel = 52;
+constexpr uint8_t kFmSetHighcutNoise = 53;
+constexpr uint8_t kFmSetHighcutMph = 54;
+constexpr uint8_t kFmSetHighcutMax = 55;
 constexpr uint8_t kFmSetStereoMin = 66;
 constexpr uint8_t kFmSetRds = 81;
 constexpr uint8_t kFmGetQualityData = 129;
@@ -92,6 +101,10 @@ class Tef6686 {
   bool setMute(bool mute);
   bool setForcedMono(bool mono);
   bool setDeemphasis(uint16_t tenthsUs);
+  // Noise blanker, multipath suppression, channel equalizer, soft mute and
+  // high cut on or off, with the values in config.h. Also sets automatic
+  // bandwidth (either way).
+  bool setSoundProcessing(bool on);
   bool enableRds();
   bool setAnalogOut(bool on);
 

@@ -44,6 +44,11 @@ sealed interface RadioCommand {
         override val line: String get() = "MONO ${if (on) 1 else 0}"
     }
 
+    /** Tuner sound processing (noise blanker, soft mute, high cut...) on or off. Firmware 0.3.0 and newer. */
+    data class SoundProcessing(val on: Boolean) : RadioCommand {
+        override val line: String get() = "DSP ${if (on) 1 else 0}"
+    }
+
     /** Starts a firmware update: file size in bytes and MD5 of the whole file (32 hex characters). */
     data class FwBegin(val size: Int, val md5: String) : RadioCommand {
         override val line: String get() = "FWBEGIN $size $md5"

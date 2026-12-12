@@ -23,6 +23,7 @@ class Radio {
   const char *setVolume(int db);
   const char *setMute(bool mute);
   const char *setMono(bool mono);
+  const char *setSoundProcessing(bool on);
 
   void sendInfo();
   const char *sendStatus();
@@ -58,6 +59,7 @@ class Radio {
   int volumeDb_ = 0;
   bool mute_ = false;
   bool mono_ = false;
+  bool dsp_ = true;
 
   Op op_ = Op::None;
   int opDir_ = 1;

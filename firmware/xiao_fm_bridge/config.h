@@ -4,7 +4,7 @@
 
 #include <Arduino.h>
 
-#define FW_VERSION "0.2.0"
+#define FW_VERSION "0.3.0"
 #define PROTOCOL_VERSION 2   // 2 = firmware updates through the app
 #define FW_BOARD "xiao_esp32s3"
 
@@ -40,6 +40,33 @@
 
 // De-emphasis in 0.1 us: 500 = 50 us (Europe), 750 = 75 us (Americas).
 #define FM_DEEMPHASIS 500
+
+// ---------------------------------------------------------------------------
+// Sound processing inside the TEF6686 ("DSP 1", the default; "DSP 0" turns
+// it off so you can compare). Units are the chip's: 0.1 dBuV for levels,
+// 0.1 dB for slopes and attenuation, Hz for audio limits, 0.1 kHz for the
+// IF bandwidth, 0.1 % for sensitivities.
+// ---------------------------------------------------------------------------
+// Automatic IF bandwidth: the chip narrows its filter when a station next
+// door leaks in. This one stays on with DSP 0 too (it is the chip's default).
+#define DSP_BW_AUTO_MAX 2360        // widest filter, 236 kHz
+#define DSP_BW_SENSITIVITY 1000     // how readily it narrows, 100 %
+#define DSP_BW_LOW_LEVEL 1000       // narrowing on weak signals, 100 %
+
+// Noise blanker: removes short clicks and pops (ignition, motors, relays).
+#define DSP_NB_SENSITIVITY 1000     // 100 %
+
+// Multipath suppression and channel equalizer: clean up echoes from
+// buildings and hills. Both are on/off only.
+
+// Soft mute: turns the volume down on bad signals so the hiss is quieter.
+#define DSP_SOFTMUTE_MAX 200        // at most 20 dB quieter
+
+// High cut: cuts treble on bad signals, where most of the hiss is. It reacts
+// to a low level, to noise and to multipath.
+#define DSP_HIGHCUT_START 360       // starts below 36 dBuV (and the matching noise/multipath)
+#define DSP_HIGHCUT_SLOPE 300       // over a 30 dB range
+#define DSP_HIGHCUT_MAX_HZ 4000     // on the worst signals, keep audio up to 4 kHz
 
 // ---------------------------------------------------------------------------
 // Seek / scan. A frequency counts as a station when every check passes.

@@ -29,6 +29,8 @@ data class RadioUiState(
     val activity: RadioActivity = RadioActivity.Idle,
     val mute: Boolean = false,
     val mono: Boolean = false,
+    /** Tuner sound processing; null hides the switch (firmware older than 0.3.0). */
+    val dsp: Boolean? = null,
     val volumeDb: Int = 0,
     /** Always [LayoutConfig.PRESET_SLOTS] long; null means an empty slot. */
     val presets: List<PresetUi?> = List(LayoutConfig.PRESET_SLOTS) { null },
@@ -100,6 +102,7 @@ interface RadioActions {
     fun stopScan()
     fun setMute(on: Boolean)
     fun setMono(on: Boolean)
+    fun setSoundProcessing(on: Boolean)
     fun setVolume(db: Int)
     fun reconnect()
 
@@ -147,6 +150,7 @@ object NoRadioActions : RadioActions {
     override fun stopScan() = Unit
     override fun setMute(on: Boolean) = Unit
     override fun setMono(on: Boolean) = Unit
+    override fun setSoundProcessing(on: Boolean) = Unit
     override fun setVolume(db: Int) = Unit
     override fun reconnect() = Unit
     override fun checkFirmwareFile(uri: Uri) = Unit

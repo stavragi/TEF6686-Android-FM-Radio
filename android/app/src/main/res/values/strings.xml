@@ -54,6 +54,7 @@
     <string name="stop_scan">Stop scan</string>
     <string name="mute">Mute</string>
     <string name="forced_mono">Forced mono</string>
+    <string name="sound_processing">Tuner sound processing (softer hiss and clicks)</string>
     <string name="tuner_level">Tuner output level: %1$d dB</string>
     <string name="reconnect">Reconnect</string>
     <string name="app_version">App version %1$s</string>

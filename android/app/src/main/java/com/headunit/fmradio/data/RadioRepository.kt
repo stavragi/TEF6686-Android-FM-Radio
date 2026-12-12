@@ -76,6 +76,10 @@ class RadioRepository(context: Context) : UpdateLink {
         if (send(RadioCommand.Mono(on))) _state.update { it.copy(mono = on) }
     }
 
+    fun setSoundProcessing(on: Boolean) {
+        if (send(RadioCommand.SoundProcessing(on))) _state.update { it.copy(dsp = on) }
+    }
+
     fun setVolume(db: Int) {
         if (send(RadioCommand.Volume(db))) _state.update { it.copy(volumeDb = db) }
     }
@@ -113,6 +117,7 @@ class RadioRepository(context: Context) : UpdateLink {
                     volumeDb = e.volumeDb,
                     mute = e.mute,
                     mono = e.mono,
+                    dsp = e.dsp,
                 )
             }
 
@@ -129,6 +134,7 @@ class RadioRepository(context: Context) : UpdateLink {
                     stereo = e.stereo,
                     mute = e.mute,
                     mono = e.mono,
+                    dsp = e.dsp ?: s.dsp,
                     volumeDb = e.volumeDb,
                 )
             }
