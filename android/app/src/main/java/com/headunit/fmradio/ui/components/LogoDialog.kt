@@ -15,18 +15,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,6 +69,8 @@ fun LogoDialog(
         onDismiss()
     }
     val mine = search.slot == slot
+    var name by rememberSaveable(slot) { mutableStateOf(preset.name) }
+    val searchTyped = { actions.findLogos(slot, name.ifBlank { null }) }
 
     AlertDialog(
         onDismissRequest = close,
@@ -79,6 +91,21 @@ fun LogoDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // Type the station's name when the RDS name finds the wrong logos.
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.logo_name_label)) },
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { searchTyped() }),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(onClick = searchTyped, enabled = !(mine && search.searching)) {
+                        Text(stringResource(R.string.logo_search))
+                    }
+                }
                 when {
                     !mine || search.searching -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
@@ -134,11 +161,6 @@ fun LogoDialog(
                     Text(stringResource(R.string.logo_file_rejected), style = type.dialogBody, color = colors.warning)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(
-                        onClick = { actions.findLogos(slot) },
-                        enabled = !(mine && search.searching),
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.logo_search_again)) }
                     OutlinedButton(
                         onClick = { pickFile.launch(arrayOf("image/*")) },
                         modifier = Modifier.weight(1f),

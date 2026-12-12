@@ -126,6 +126,8 @@ data class LogoCandidateUi(val path: String, val source: String, val stationName
 data class LogoSearchUi(
     /** The preset slot the search is for; -1 when none ran. */
     val slot: Int = -1,
+    /** The name searched for. */
+    val query: String = "",
     val searching: Boolean = false,
     val candidates: List<LogoCandidateUi> = emptyList(),
     val failed: Boolean = false,
@@ -194,8 +196,8 @@ interface RadioActions {
     /** Downloads the firmware from GitHub into the firmware dialog. */
     fun downloadFirmwareUpdate()
 
-    /** Looks for logos for the preset in [slot] (all sources). */
-    fun findLogos(slot: Int)
+    /** Looks for logos for the preset in [slot] (all sources), by its name or by [typedName]. */
+    fun findLogos(slot: Int, typedName: String? = null)
     /** Uses candidate [index] of the last search. */
     fun useLogo(slot: Int, index: Int)
     fun useLogoFile(slot: Int, uri: Uri)
@@ -236,7 +238,7 @@ object NoRadioActions : RadioActions {
     override fun installAppUpdate() = Unit
     override fun allowAppInstalls() = Unit
     override fun downloadFirmwareUpdate() = Unit
-    override fun findLogos(slot: Int) = Unit
+    override fun findLogos(slot: Int, typedName: String?) = Unit
     override fun useLogo(slot: Int, index: Int) = Unit
     override fun useLogoFile(slot: Int, uri: Uri) = Unit
     override fun removeLogo(slot: Int) = Unit

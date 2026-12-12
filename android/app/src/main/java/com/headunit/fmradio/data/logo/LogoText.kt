@@ -26,6 +26,8 @@ data class DirectoryStation(
     val homepage: String? = null,
     /** Higher is more listened to (Radio Browser clicks); only orders equal matches. */
     val popularity: Int = 0,
+    /** Listed for the head unit's country (false for worldwide name-search results). */
+    val local: Boolean = true,
 )
 
 /**
@@ -96,12 +98,20 @@ object LogoText {
         return (if (freqMatch) 3 else 0) + (if (nameMatch) 4 else 0)
     }
 
-    /** Directory entries that match the frequency or the name, best first. */
-    fun rank(stations: List<DirectoryStation>, rdsName: String, freqKhz: Int): List<DirectoryStation> {
-        val scored = stations.map { it to score(it, rdsName, freqKhz) }.filter { it.second > 0 }
+    /** Directory entries that match the frequency or the name (only the name when [nameRequired]), best first. */
+    fun rank(
+        stations: List<DirectoryStation>,
+        rdsName: String,
+        freqKhz: Int,
+        nameRequired: Boolean = false,
+    ): List<DirectoryStation> {
+        // A typed name must match; the frequency then only orders the results.
+        val minimum = if (nameRequired) 4 else 1
+        val scored = stations.map { it to score(it, rdsName, freqKhz) }.filter { it.second >= minimum }
         return scored
             .sortedWith(
                 compareByDescending<Pair<DirectoryStation, Int>> { it.second }
+                    .thenByDescending { it.first.local }
                     .thenBy { it.first.source.ordinal }
                     .thenByDescending { it.first.popularity },
             )

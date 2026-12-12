@@ -154,7 +154,7 @@ class RadioViewModel(
 
     override fun downloadFirmwareUpdate() = updates.downloadFirmware()
 
-    override fun findLogos(slot: Int) = logos.find(slot)
+    override fun findLogos(slot: Int, typedName: String?) = logos.find(slot, typedName)
 
     override fun useLogo(slot: Int, index: Int) {
         logos.search.value.candidates.getOrNull(index)?.let { logos.use(slot, it) }
@@ -236,6 +236,7 @@ private fun toUiState(
         ?.let { logoFile(it.logo)?.path },
     logoSearch = LogoSearchUi(
         slot = logo.slot,
+        query = logo.query,
         searching = logo.searching,
         candidates = logo.candidates.map { LogoCandidateUi(it.file.path, it.source.label, it.stationName) },
         failed = logo.failed,

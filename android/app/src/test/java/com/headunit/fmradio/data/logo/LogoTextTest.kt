@@ -39,6 +39,17 @@ class LogoTextTest {
     }
 
     @Test
+    fun typedNameMustMatchAndLocalComesFirst() {
+        val stations = listOf(
+            DirectoryStation(LogoSource.RadioBrowser, "Alpha 88.6"),
+            DirectoryStation(LogoSource.RadioBrowser, "Hallo Kids Radio", local = false),
+            DirectoryStation(LogoSource.RadioBrowser, "Kids Radio"),
+        )
+        val ranked = LogoText.rank(stations, "Kids Radio", 88_600, nameRequired = true).map { it.name }
+        assertEquals(listOf("Kids Radio", "Hallo Kids Radio"), ranked)
+    }
+
+    @Test
     fun statedFrequencyBeatsNumberInName() {
         val station = DirectoryStation(LogoSource.Wikidata, "102 FM", freqKhz = listOf(100_900))
         assertEquals(0, LogoText.score(station, "", 102_000))

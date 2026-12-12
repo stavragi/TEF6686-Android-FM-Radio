@@ -19,8 +19,12 @@ import java.util.Locale
  */
 class LogoDirectory(private val cacheDir: File) {
 
-    /** Every station the sources list for [country] (ISO code such as "GR"); one failing source is skipped. */
-    fun stations(country: String, rdsName: String): List<DirectoryStation> {
+    /**
+     * Every station the sources list for [country] (ISO code such as "GR"); one
+     * failing source is skipped. With [byName], Radio Browser is also searched
+     * worldwide for that name (for a name the user typed).
+     */
+    fun stations(country: String, rdsName: String, byName: Boolean = false): List<DirectoryStation> {
         val cc = country.uppercase(Locale.ROOT)
         val all = mutableListOf<DirectoryStation>()
         if (cc == "GR" || cc == "CY") {
@@ -29,6 +33,7 @@ class LogoDirectory(private val cacheDir: File) {
         }
         all += safely("wikidata") { wikidata(cc) }
         all += safely("radio-browser") { radioBrowser(cc, rdsName) }
+        if (byName && cc.isNotEmpty()) all += safely("radio-browser name") { radioBrowser("", rdsName, localCountry = cc) }
         return all
     }
 
@@ -41,12 +46,13 @@ class LogoDirectory(private val cacheDir: File) {
         }
     }.distinctBy { it.pageUrl }
 
-    private fun radioBrowser(country: String, rdsName: String): List<DirectoryStation> {
+    /** [localCountry] marks name-search results from other countries as not [DirectoryStation.local]. */
+    private fun radioBrowser(country: String, rdsName: String, localCountry: String = ""): List<DirectoryStation> {
         // With a country, its whole list (a couple of MB, cached); without, a name search.
         val query = if (country.isNotEmpty()) {
             "countrycode=$country&hidebroken=true&limit=10000"
         } else {
-            val name = LogoText.keyWords(rdsName).firstOrNull() ?: return emptyList()
+            val name = LogoText.keyWords(rdsName).joinToString(" ").ifEmpty { return emptyList() }
             "name=${URLEncoder.encode(name, "UTF-8")}&hidebroken=true&limit=500"
         }
         val file = if (country.isNotEmpty()) "radiobrowser-$country.json" else null
@@ -61,6 +67,7 @@ class LogoDirectory(private val cacheDir: File) {
                 logoUrl = favicon,
                 homepage = o.optString("homepage").trim().takeIf { it.startsWith("http") },
                 popularity = o.optInt("clickcount"),
+                local = localCountry.isEmpty() || o.optString("countrycode").equals(localCountry, ignoreCase = true),
             ).takeIf { it.name.isNotEmpty() }
         }
     }

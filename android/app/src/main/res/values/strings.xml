@@ -44,10 +44,11 @@
     <string name="preset_logo">Station logo…</string>
     <string name="logo_title">Logo · %1$s</string>
     <string name="logo_searching">Looking on e-radio.gr, live24.gr, Wikidata, Radio Browser and station websites…</string>
-    <string name="logo_none_found">No logo found for this name and frequency. Rename the preset to the station\'s name and search again, or choose an image file.</string>
+    <string name="logo_none_found">No logo found for this name and frequency. Type the station\'s name above and tap Search, or choose an image file.</string>
     <string name="logo_pick">Tap the logo to use:</string>
     <string name="logo_file_rejected">That file isn\'t an image the app can read, or it is smaller than 48 pixels.</string>
-    <string name="logo_search_again">Search again</string>
+    <string name="logo_search">Search</string>
+    <string name="logo_name_label">Station name</string>
     <string name="logo_from_file">Image file…</string>
     <string name="logo_remove">No logo</string>
     <string name="preset_rename">Rename</string>

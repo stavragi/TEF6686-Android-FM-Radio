@@ -34,6 +34,8 @@ data class LogoSearchState(
     val slot: Int = -1,
     val searching: Boolean = false,
     val candidates: List<LogoCandidate> = emptyList(),
+    /** The name searched for: the preset's, or one the user typed. */
+    val query: String = "",
     /** Set when the search ended without candidates. */
     val failed: Boolean = false,
     /** The picked file wasn't an image the app can read (or was smaller than 48 px). */
@@ -72,14 +74,21 @@ class StationLogos(private val context: Context, private val presets: PresetStor
         }
     }
 
-    /** Fills [search] with every logo found for the preset in [slot]. */
-    fun find(slot: Int) {
+    /**
+     * Fills [search] with every logo found for the preset in [slot]: by the
+     * preset's name and frequency, or by [typedName] when the user typed one.
+     */
+    fun find(slot: Int, typedName: String? = null) {
         val preset = presets.presets.value.getOrNull(slot) ?: return
+        val typed = typedName?.trim()?.takeIf { it.isNotEmpty() }
+        val query = typed ?: preset.name
         searchJob?.cancel()
-        _search.value = LogoSearchState(slot = slot, searching = true)
+        _search.value = LogoSearchState(slot = slot, query = query, searching = true)
         searchJob = scope.launch {
-            val found = withContext(Dispatchers.IO) { findCandidates(preset, stopAtFirst = false) }
-            _search.value = LogoSearchState(slot = slot, candidates = found, failed = found.isEmpty())
+            val found = withContext(Dispatchers.IO) {
+                findCandidates(preset.copy(name = query), stopAtFirst = false, typed = typed != null)
+            }
+            _search.value = LogoSearchState(slot = slot, query = query, candidates = found, failed = found.isEmpty())
         }
     }
 
@@ -144,9 +153,9 @@ class StationLogos(private val context: Context, private val presets: PresetStor
      * Searches all sources. Each matching entry gives image links (direct, from
      * its page, or its website's icons); every link is downloaded and checked.
      */
-    private fun findCandidates(preset: Preset, stopAtFirst: Boolean): List<LogoCandidate> {
-        val stations = directory.stations(country(), preset.name)
-        val ranked = LogoText.rank(stations, preset.name, preset.freqKhz).take(MAX_MATCHES)
+    private fun findCandidates(preset: Preset, stopAtFirst: Boolean, typed: Boolean = false): List<LogoCandidate> {
+        val stations = directory.stations(country(), preset.name, byName = typed)
+        val ranked = LogoText.rank(stations, preset.name, preset.freqKhz, nameRequired = typed).take(MAX_MATCHES)
         val seen = mutableSetOf<String>()
         val found = mutableListOf<LogoCandidate>()
         candidateDir.mkdirs()
