@@ -6,6 +6,9 @@ import com.headunit.fmradio.data.RadioActivity
 import com.headunit.fmradio.data.SignalReading
 import com.headunit.fmradio.data.firmware.FirmwareProblem
 import com.headunit.fmradio.data.firmware.UpdateState
+import com.headunit.fmradio.data.update.AppInstallState
+import com.headunit.fmradio.data.update.CheckState
+import com.headunit.fmradio.data.update.FirmwareDownloadState
 import com.headunit.fmradio.source.AuxApp
 import com.headunit.fmradio.source.AuxChoice
 import com.headunit.fmradio.usb.LinkState
@@ -31,12 +34,15 @@ data class RadioUiState(
     val mono: Boolean = false,
     /** Tuner sound processing; null hides the switch (firmware older than 0.3.0). */
     val dsp: Boolean? = null,
+    /** NXP patch setting; null hides the switch (firmware older than 0.3.2). */
+    val patchOn: Boolean? = null,
     val volumeDb: Int = 0,
     /** Always [LayoutConfig.PRESET_SLOTS] long; null means an empty slot. */
     val presets: List<PresetUi?> = List(LayoutConfig.PRESET_SLOTS) { null },
     val firmware: String = "",
     val chipVersion: String = "",
     val firmwareUpdate: FirmwareUi = FirmwareUi(),
+    val updates: UpdatesUi = UpdatesUi(),
     val aux: AuxUi = AuxUi(),
 ) {
     val connected: Boolean get() = link is LinkState.Connected
@@ -60,6 +66,25 @@ data class FirmwareUi(
     val fileSizeKb: Int = 0,
     val fileProblem: FirmwareProblem? = null,
     val update: UpdateState = UpdateState.Idle,
+    /** Newest firmware on GitHub; null until updates.json was read. */
+    val onlineVersion: String? = null,
+    /** The firmware on GitHub is newer than the one on the XIAO. */
+    val onlineNewer: Boolean = false,
+    val onlineCheck: CheckState = CheckState.Idle,
+    val onlineDownload: FirmwareDownloadState = FirmwareDownloadState.Idle,
+)
+
+/** App and firmware updates from GitHub, shown in Radio options. */
+data class UpdatesUi(
+    val check: CheckState = CheckState.Idle,
+    /** Newest app version on GitHub; null until updates.json was read. */
+    val appVersion: String? = null,
+    val appAvailable: Boolean = false,
+    val app: AppInstallState = AppInstallState.Idle,
+    /** Newest firmware on GitHub. */
+    val firmwareVersion: String? = null,
+    /** Newer than the firmware on the connected XIAO. */
+    val firmwareAvailable: Boolean = false,
 )
 
 /** Switching the head unit to its AUX input (see AuxSwitcher). */
@@ -103,6 +128,7 @@ interface RadioActions {
     fun setMute(on: Boolean)
     fun setMono(on: Boolean)
     fun setSoundProcessing(on: Boolean)
+    fun setPatch(on: Boolean)
     fun setVolume(db: Int)
     fun reconnect()
 
@@ -135,6 +161,18 @@ interface RadioActions {
 
     /** Call before opening a screen of the app's own (file picker), so coming back doesn't switch to AUX again. */
     fun skipAuxOnNextReturn()
+
+    /** Reads updates.json on GitHub; [force] ignores a recent result. */
+    fun checkForUpdates(force: Boolean)
+
+    /** Downloads the newer app and starts Android's installer. */
+    fun installAppUpdate()
+
+    /** Opens Android's "Install unknown apps" page for this app. */
+    fun allowAppInstalls()
+
+    /** Downloads the firmware from GitHub into the firmware dialog. */
+    fun downloadFirmwareUpdate()
 }
 
 /** Does nothing. Used by previews. */
@@ -151,6 +189,7 @@ object NoRadioActions : RadioActions {
     override fun setMute(on: Boolean) = Unit
     override fun setMono(on: Boolean) = Unit
     override fun setSoundProcessing(on: Boolean) = Unit
+    override fun setPatch(on: Boolean) = Unit
     override fun setVolume(db: Int) = Unit
     override fun reconnect() = Unit
     override fun checkFirmwareFile(uri: Uri) = Unit
@@ -165,4 +204,8 @@ object NoRadioActions : RadioActions {
     override fun allowComingBack() = Unit
     override fun dismissAuxExplanation() = Unit
     override fun skipAuxOnNextReturn() = Unit
+    override fun checkForUpdates(force: Boolean) = Unit
+    override fun installAppUpdate() = Unit
+    override fun allowAppInstalls() = Unit
+    override fun downloadFirmwareUpdate() = Unit
 }

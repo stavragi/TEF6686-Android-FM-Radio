@@ -9,6 +9,10 @@
          (Android 10+ blocks that otherwise). The user allows it in Settings. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Updates of the app and the radio firmware from GitHub (Radio options). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- To find the head unit's AUX app among the installed apps. -->
     <queries>
         <intent>
@@ -44,5 +48,10 @@
                 android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
                 android:resource="@xml/usb_device_filter" />
         </activity>
+
+        <!-- Answers from Android's installer during an app update. -->
+        <receiver
+            android:name=".data.update.InstallResultReceiver"
+            android:exported="false" />
     </application>
 </manifest>

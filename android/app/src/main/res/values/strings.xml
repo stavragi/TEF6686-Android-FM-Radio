@@ -55,6 +55,7 @@
     <string name="mute">Mute</string>
     <string name="forced_mono">Forced mono</string>
     <string name="sound_processing">Tuner sound processing (softer hiss and clicks)</string>
+    <string name="nxp_patch">Load the NXP tuner patch (test, off by default)</string>
     <string name="tuner_level">Tuner output level: %1$d dB</string>
     <string name="reconnect">Reconnect</string>
     <string name="app_version">App version %1$s</string>
@@ -123,4 +124,29 @@
     <!-- Pop-up messages -->
     <string name="msg_not_connected">Radio not connected</string>
     <string name="msg_rejected">Radio: %1$s</string>
+    <!-- Updates from GitHub -->
+    <string name="upd_section">Updates from GitHub</string>
+    <string name="upd_checking">Looking for updates…</string>
+    <string name="upd_check_failed">Couldn\'t check for updates: %1$s</string>
+    <string name="upd_retry">Try again</string>
+    <string name="upd_check_again">Check again</string>
+    <string name="upd_app_none">No app update is listed on GitHub.</string>
+    <string name="upd_app_available">App %1$s is available (you have %2$s).</string>
+    <string name="upd_app_current">The app is up to date (%1$s).</string>
+    <string name="upd_install">Download and install</string>
+    <string name="upd_app_downloading">Downloading the app… %1$d%%</string>
+    <string name="upd_app_installing">Android asks you to confirm the update. The radio restarts when it\'s done.</string>
+    <string name="upd_app_permission">Android needs your OK to let FM Radio install its updates.</string>
+    <string name="upd_app_failed">The app update didn\'t install: %1$s</string>
+    <string name="upd_fw_available">Radio firmware %1$s is available.</string>
+    <string name="upd_fw_current">The radio firmware is up to date (%1$s).</string>
+    <string name="upd_get">Get it</string>
+    <string name="upd_fail_connection">no connection to GitHub. Check the head unit\'s internet.</string>
+    <string name="upd_fail_server">GitHub didn\'t send the update information.</string>
+    <string name="upd_fail_corrupt">the download was damaged. Try again in a few minutes.</string>
+    <string name="fw_online">Firmware %1$s on GitHub</string>
+    <string name="fw_online_download">Download</string>
+    <string name="fw_online_check">Look for firmware on GitHub</string>
+    <string name="fw_online_downloading">Downloading from GitHub… %1$d%%</string>
+    <string name="fw_online_failed">Download failed: %1$s</string>
 </resources>

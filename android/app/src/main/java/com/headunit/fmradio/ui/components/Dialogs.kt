@@ -13,6 +13,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +42,8 @@ fun MoreDialog(
     onAuxAppClick: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    // Look for updates on GitHub each time Radio options open (at most every 10 minutes).
+    LaunchedEffect(Unit) { actions.checkForUpdates(false) }
     val colors = RadioTheme.colors
     val type = RadioTheme.typography
 
@@ -76,6 +79,9 @@ fun MoreDialog(
                 SettingSwitch(stringResource(R.string.forced_mono), state.mono, state.ready, actions::setMono)
                 state.dsp?.let { dsp ->
                     SettingSwitch(stringResource(R.string.sound_processing), dsp, state.ready, actions::setSoundProcessing)
+                }
+                state.patchOn?.let { on ->
+                    SettingSwitch(stringResource(R.string.nxp_patch), on, state.connected, actions::setPatch)
                 }
 
                 if (state.ready) SignalSection(state.signal)
@@ -115,6 +121,16 @@ fun MoreDialog(
                         )
                     }
                 }
+
+                UpdatesSection(
+                    updates = state.updates,
+                    connected = state.firmwareUpdate.supported,
+                    actions = actions,
+                    onGetFirmware = {
+                        actions.downloadFirmwareUpdate()
+                        onFirmwareClick()
+                    },
+                )
 
                 Text(
                     stringResource(R.string.app_version, BuildConfig.VERSION_NAME),

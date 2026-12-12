@@ -34,6 +34,7 @@ Plain text, one per line. Command names are case-insensitive.
 | `MUTE 0\|1` | `MUTE 1` | Mutes or unmutes the tuner output |
 | `MONO 0\|1` | `MONO 1` | Forces mono reception (helps weak stations) |
 | `DSP 0\|1` | `DSP 1` | Tuner sound processing: noise blanker, multipath suppression, channel equalizer, soft mute and high cut (firmware 0.3.0+, on by default, saved). Values in `config.h` |
+| `PATCH 0\|1` | `PATCH 0` | Load the NXP patch at chip start (firmware 0.3.2+, off by default, saved). Restarts the chip right away; `info` then shows `patch` (loaded) and `patch_on` (setting) |
 | `HELP` | `HELP` | Lists the commands |
 | `FWBEGIN`, `FWDATA`, `FWEND`, `FWABORT` | | Firmware update, see [Firmware update](#firmware-update) |
 
@@ -67,7 +68,7 @@ Sent at start-up, when the tuner stops answering, and when it recovers.
 {"t":"chip","ready":false,"chip_state":0,"msg":"chip stayed in boot state: it may need the NXP patch (see tef_patch.h)"}
 ```
 
-Firmware 0.3.1 loads the NXP patch matching the chip version (102 or 205) at every start and resets the chip first, so the patch also loads after a XIAO restart. If the patched start fails, it starts the chip without the patch. `info` then shows `"patch":false`.
+Firmware 0.3.1 and newer reset the chip at every start, and load the NXP patch matching the chip version (102 or 205) when it is on (`PATCH 1`; off by default since 0.3.2), so the patch also loads after a XIAO restart. If the patched start fails, it starts the chip without the patch. `info` then shows `"patch":false`.
 
 While `ready` is false, the XIAO retries every 2 seconds.
 
@@ -75,7 +76,7 @@ While `ready` is false, the XIAO retries every 2 seconds.
 
 ```json
 {"t":"info","fw":"0.2.0","proto":2,"ready":true,"chip_state":3,"device":"0906","hw":"0102","sw":"0205",
- "xtal":12000000,"patch":false,"min":87500,"max":108000,"step":100,"freq":101800,"vol":0,"mute":false,"mono":false,"dsp":true}
+ "xtal":12000000,"patch":false,"min":87500,"max":108000,"step":100,"freq":101800,"vol":0,"mute":false,"mono":false,"dsp":true,"patch_on":false}
 ```
 
 `device`, `hw` and `sw` are the chip's identification words in hex (`0000` when the chip isn't ready).

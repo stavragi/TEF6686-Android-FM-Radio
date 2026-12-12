@@ -77,7 +77,7 @@ bool parseFreq(const char *s, uint32_t &khz) {
 void sendHelp() {
   event(
       "{\"t\":\"help\",\"cmds\":[\"PING\",\"INFO\",\"STATUS\",\"TUNE <kHz|MHz.x>\",\"STEP +|-\","
-      "\"SEEK +|-\",\"SCAN\",\"STOP\",\"VOL <dB>\",\"MUTE 0|1\",\"MONO 0|1\",\"DSP 0|1\","
+      "\"SEEK +|-\",\"SCAN\",\"STOP\",\"VOL <dB>\",\"MUTE 0|1\",\"MONO 0|1\",\"DSP 0|1\",\"PATCH 0|1\","
       "\"FWBEGIN <size> <md5>\",\"FWDATA <offset> <base64>\",\"FWEND\",\"FWABORT\"]}");
 }
 
@@ -135,6 +135,9 @@ void handle(char *text, Radio &radio) {
   } else if (!strcmp(cmd, "DSP")) {
     bool on = false;
     err = parseBool(arg, on) ? radio.setSoundProcessing(on) : "usage: DSP 0 or DSP 1";
+  } else if (!strcmp(cmd, "PATCH")) {
+    bool on = false;
+    err = parseBool(arg, on) ? radio.setPatch(on) : "usage: PATCH 0 or PATCH 1";
   } else {
     err = "unknown command, send HELP";
   }

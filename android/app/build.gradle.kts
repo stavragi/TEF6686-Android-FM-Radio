@@ -12,8 +12,15 @@ android {
         applicationId = "com.headunit.fmradio"
         minSdk = 23
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.4.1"
+        versionCode = 9
+        versionName = "0.5.0"
+
+        // updates.json on GitHub: the newest app and radio firmware (Radio options -> Updates).
+        buildConfigField(
+            "String",
+            "UPDATE_MANIFEST_URL",
+            "\"https://raw.githubusercontent.com/stavragi/TEF6686-Android-FM-Radio/main/updates.json\"",
+        )
     }
 
     buildTypes {

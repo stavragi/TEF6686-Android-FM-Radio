@@ -15,6 +15,8 @@ import com.headunit.fmradio.data.UserMessage
 import com.headunit.fmradio.data.firmware.FirmwareImage
 import com.headunit.fmradio.data.firmware.FirmwareManager
 import com.headunit.fmradio.data.firmware.FirmwareState
+import com.headunit.fmradio.data.update.UpdateManager
+import com.headunit.fmradio.data.update.UpdatesState
 import com.headunit.fmradio.source.AuxApp
 import com.headunit.fmradio.source.AuxChoice
 import com.headunit.fmradio.source.AuxSettings
@@ -35,13 +37,14 @@ class RadioViewModel(
     private val presetStore: PresetStore,
     private val firmware: FirmwareManager,
     private val aux: AuxSwitcher,
+    private val updates: UpdateManager,
 ) : ViewModel(), RadioActions {
 
     private val auxChoices = MutableStateFlow<List<AuxChoice>?>(null)
     private val auxUi = combine(aux.settings, aux.overlayAllowed, auxChoices, ::toAuxUi)
 
     val uiState: StateFlow<RadioUiState> =
-        combine(repository.state, presetStore.presets, firmware.state, auxUi, ::toUiState)
+        combine(repository.state, presetStore.presets, firmware.state, auxUi, updates.state, ::toUiState)
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
@@ -50,6 +53,7 @@ class RadioViewModel(
                     presetStore.presets.value,
                     firmware.state.value,
                     toAuxUi(aux.settings.value, aux.overlayAllowed.value, auxChoices.value),
+                    updates.state.value,
                 ),
             )
 
@@ -85,6 +89,8 @@ class RadioViewModel(
 
     override fun setSoundProcessing(on: Boolean) = repository.setSoundProcessing(on)
 
+    override fun setPatch(on: Boolean) = repository.setPatch(on)
+
     override fun setVolume(db: Int) = repository.setVolume(db)
 
     override fun reconnect() = repository.connect()
@@ -95,7 +101,10 @@ class RadioViewModel(
 
     override fun cancelFirmwareUpdate() = firmware.cancel()
 
-    override fun closeFirmware() = firmware.dismiss()
+    override fun closeFirmware() {
+        firmware.dismiss()
+        updates.firmwareDialogClosed()
+    }
 
     override fun setAuxAutoSwitch(on: Boolean) = aux.setAutoSwitch(on)
 
@@ -117,11 +126,26 @@ class RadioViewModel(
 
     override fun skipAuxOnNextReturn() = aux.skipNextReturn()
 
+    override fun checkForUpdates(force: Boolean) = updates.check(force)
+
+    override fun installAppUpdate() {
+        // Android's confirm screen covers the radio; coming back shouldn't switch to AUX.
+        aux.skipNextReturn()
+        updates.installApp()
+    }
+
+    override fun allowAppInstalls() {
+        aux.skipNextReturn()
+        updates.openInstallPermission()
+    }
+
+    override fun downloadFirmwareUpdate() = updates.downloadFirmware()
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FmRadioApp
-                RadioViewModel(app.repository, app.presets, app.firmware, app.aux)
+                RadioViewModel(app.repository, app.presets, app.firmware, app.aux, app.updates)
             }
         }
     }
@@ -145,6 +169,7 @@ private fun toUiState(
     presets: List<Preset?>,
     fw: FirmwareState,
     aux: AuxUi,
+    upd: UpdatesState,
 ): RadioUiState = RadioUiState(
     link = radio.link,
     chipReady = radio.chipReady,
@@ -160,6 +185,7 @@ private fun toUiState(
     mute = radio.mute,
     mono = radio.mono,
     dsp = radio.dsp,
+    patchOn = radio.patchOn,
     volumeDb = radio.volumeDb,
     presets = presets.mapIndexed { slot, preset ->
         preset?.let {
@@ -174,11 +200,12 @@ private fun toUiState(
     },
     firmware = radio.firmware,
     chipVersion = radio.chipVersion,
-    firmwareUpdate = toFirmwareUi(radio, fw),
+    firmwareUpdate = toFirmwareUi(radio, fw, upd),
     aux = aux,
+    updates = toUpdatesUi(radio, upd),
 )
 
-private fun toFirmwareUi(radio: RadioState, fw: FirmwareState): FirmwareUi {
+private fun toFirmwareUi(radio: RadioState, fw: FirmwareState, upd: UpdatesState): FirmwareUi {
     val connected = radio.link is LinkState.Connected
     val supported = connected && radio.protocol >= PROTOCOL_FIRMWARE_UPDATE
     val bundled = fw.bundled?.version
@@ -194,5 +221,23 @@ private fun toFirmwareUi(radio: RadioState, fw: FirmwareState): FirmwareUi {
         fileSizeKb = (fw.file?.size ?: 0) / 1024,
         fileProblem = fw.fileProblem,
         update = fw.update,
+        onlineVersion = upd.manifest?.firmware?.version,
+        onlineNewer = firmwareNewer(radio, upd),
+        onlineCheck = upd.check,
+        onlineDownload = upd.firmware,
     )
 }
+
+private fun firmwareNewer(radio: RadioState, upd: UpdatesState): Boolean {
+    val online = upd.manifest?.firmware?.version ?: return false
+    return radio.firmware.isNotEmpty() && FirmwareImage.compareVersions(online, radio.firmware) > 0
+}
+
+private fun toUpdatesUi(radio: RadioState, upd: UpdatesState) = UpdatesUi(
+    check = upd.check,
+    appVersion = upd.manifest?.app?.version,
+    appAvailable = upd.appAvailable,
+    app = upd.app,
+    firmwareVersion = upd.manifest?.firmware?.version,
+    firmwareAvailable = firmwareNewer(radio, upd),
+)

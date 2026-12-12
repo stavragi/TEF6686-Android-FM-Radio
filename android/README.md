@@ -37,7 +37,7 @@ On the first run, plug in the XIAO. Android asks whether FM Radio may use the de
 | Empty preset tile (+) | Saves the current station there |
 | Preset tile | Tunes to it |
 | Long-press a tile | Replace it with the current station, rename it, or clear it. An empty name shows just the frequency |
-| ⋮ (top right) | Scan the band, mute, forced mono, tuner sound processing, tuner output level, AUX input, reconnect, app and firmware versions |
+| ⋮ (top right) | Scan the band, mute, forced mono, tuner sound processing, NXP patch, updates from GitHub, tuner output level, AUX input, reconnect, app and firmware versions |
 | Back | Closes the radio, and the head unit leaves AUX. Home keeps the radio playing in the background |
 | ⋮ → Head unit audio input | Turn the automatic switch to AUX on or off, pick the head unit's AUX app, or switch now |
 | ⋮ → Firmware update | Install a XIAO firmware `.bin` file from storage, or the firmware built into the app if it has one. The button says "update available" when the app holds a newer version |
@@ -57,6 +57,14 @@ This also happens after you've used another app that plays sound. It doesn't hap
 - **If AUX doesn't always switch:** raise `settleMs` in `source/AuxSwitcher.kt` (`Timing`). That's how long the AUX app stays in front, 0.8 s by default.
 
 **Signal bars** (current station only): the level gives the bars, but noise and multipath can hold them back, so a strong station that sounds bad doesn't show full bars. The values are averaged over the last 3 seconds. ⋮ → Signal shows them live and says what holds the bars back. The thresholds are in `ui/LayoutConfig.kt`.
+
+## Updates from GitHub
+
+**⋮ → Updates from GitHub** reads `updates.json` from the repository (at most every 10 minutes, or with **Check again**). It needs internet on the head unit.
+
+- **App:** **Download and install** downloads the APK, checks its size and SHA-256 against `updates.json`, and hands it to Android's installer, which asks you to confirm. The first time, Android asks you to allow FM Radio to install apps (**Allow** opens that page). Updates only install over an app signed with the same key: the APKs here are debug builds signed with the debug key of the PC that built them, so keep building on that PC (or keep `~/.android/debug.keystore`).
+- **Radio firmware:** **Get it** (or **Download** in the firmware dialog) downloads the `.bin`, checks it the same way, and shows it as the file to install. Then tap **Install** as usual.
+- The address of `updates.json` is `UPDATE_MANIFEST_URL` in `app/build.gradle.kts`.
 
 ## Where to change things
 
@@ -103,4 +111,4 @@ usb/         UsbRadioLink + CdcAcmPort (finds the XIAO, permission, serial port)
   - the firmware file checks;
   - the update transfer against a simulated XIAO: lost replies, a damaged file, rollback, a XIAO that doesn't come back, and cancelling;
   - the AUX switching: the round trip, hiding the AUX app, a blocked way back, leaving AUX when the radio closes, the USB permission dialog, and recognising the AUX app.
-- 0.3.2 runs on the head unit: switching to AUX with the AUX screen hidden, leaving AUX on close, the bigger frequency and station name, and the app version all work there. The new signal meter and signal details (0.3.3) haven't been tried on it yet, nor the tuner sound processing switch (0.4.0, shown with firmware 0.3.0 or newer), nor the "NXP patch" note next to the chip version (0.4.1, with firmware 0.3.1).
+- 0.3.2 runs on the head unit: switching to AUX with the AUX screen hidden, leaving AUX on close, the bigger frequency and station name, and the app version all work there. The new signal meter and signal details (0.3.3) haven't been tried on it yet, nor the tuner sound processing switch (0.4.0, shown with firmware 0.3.0 or newer), nor the "NXP patch" note next to the chip version (0.4.1), the patch switch (0.5.0, with firmware 0.3.2) and updates from GitHub (0.5.0).

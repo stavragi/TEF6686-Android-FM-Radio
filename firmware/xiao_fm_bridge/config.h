@@ -4,7 +4,7 @@
 
 #include <Arduino.h>
 
-#define FW_VERSION "0.3.1"
+#define FW_VERSION "0.3.2"
 #define PROTOCOL_VERSION 2   // 2 = firmware updates through the app
 #define FW_BOARD "xiao_esp32s3"
 
@@ -27,10 +27,12 @@
 #define TEF_XTAL_HZ 12000000UL
 #define TEF_XTAL_TYPE 0
 
-// Load NXP's firmware patch at every chip start (1), or run the chip from its
-// ROM only (0). The patch matching the chip version is picked by itself; see
-// tef_patch.h.
+// Build the NXP patches in (1) or leave them out (0). See tef_patch.h.
 #define TEF_HAS_PATCH 1
+// Whether the patch is loaded until the app changes it ("PATCH 0|1", saved).
+// Off: on the author's module (chip 0100/0200) the 102 patch lost every
+// station below about 101 MHz.
+#define TEF_PATCH_DEFAULT false
 
 // Time to wait after power-up before talking to the TEF6686.
 #define TEF_POWERUP_DELAY_MS 100

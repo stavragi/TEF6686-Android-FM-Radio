@@ -71,6 +71,13 @@ class FirmwareManager(
         }
     }
 
+    /** Uses firmware downloaded from GitHub as the picked file, ready to install. */
+    fun useDownloaded(image: FirmwareImage, name: String) {
+        if (updater.state.value.busy) return
+        updater.reset()
+        choices.update { it.copy(file = image, fileName = name, fileProblem = null) }
+    }
+
     /** Installs the firmware built into the app ([fromApp]) or the picked file. */
     fun install(fromApp: Boolean) {
         if (job?.isActive == true) return

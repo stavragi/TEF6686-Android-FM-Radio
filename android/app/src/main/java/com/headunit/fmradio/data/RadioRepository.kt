@@ -80,6 +80,14 @@ class RadioRepository(context: Context) : UpdateLink {
         if (send(RadioCommand.SoundProcessing(on))) _state.update { it.copy(dsp = on) }
     }
 
+    /** The XIAO restarts the chip, then INFO tells whether the patch loaded. */
+    fun setPatch(on: Boolean) {
+        if (send(RadioCommand.Patch(on))) {
+            _state.update { it.copy(patchOn = on) }
+            link.send(RadioCommand.Info.line)
+        }
+    }
+
     fun setVolume(db: Int) {
         if (send(RadioCommand.Volume(db))) _state.update { it.copy(volumeDb = db) }
     }
@@ -118,6 +126,7 @@ class RadioRepository(context: Context) : UpdateLink {
                     mute = e.mute,
                     mono = e.mono,
                     dsp = e.dsp,
+                    patchOn = e.patchOn,
                 )
             }
 

@@ -24,6 +24,8 @@ import com.headunit.fmradio.R
 import com.headunit.fmradio.data.firmware.FirmwareProblem
 import com.headunit.fmradio.data.firmware.UpdateFailure
 import com.headunit.fmradio.data.firmware.UpdateState
+import com.headunit.fmradio.data.update.CheckState
+import com.headunit.fmradio.data.update.FirmwareDownloadState
 import com.headunit.fmradio.ui.FirmwareUi
 import com.headunit.fmradio.ui.NoRadioActions
 import com.headunit.fmradio.ui.PreviewData
@@ -117,6 +119,8 @@ private fun Choices(state: FirmwareUi, actions: RadioActions, onChooseFile: () -
         )
     }
 
+    OnlineChoice(state, actions)
+
     OutlinedButton(onClick = onChooseFile, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.fw_choose_file))
     }
@@ -141,6 +145,48 @@ private fun Choices(state: FirmwareUi, actions: RadioActions, onChooseFile: () -
     }
 
     Text(stringResource(R.string.fw_note), style = type.label, color = colors.textSecondary)
+}
+
+/** Firmware from GitHub: check, download (it then shows as the picked file), or say why not. */
+@Composable
+private fun OnlineChoice(state: FirmwareUi, actions: RadioActions) {
+    val colors = RadioTheme.colors
+    val type = RadioTheme.typography
+    when (val download = state.onlineDownload) {
+        is FirmwareDownloadState.Downloading -> {
+            Text(stringResource(R.string.fw_online_downloading, (download.fraction * 100).roundToInt()), style = type.dialogBody)
+            LinearProgressIndicator(
+                progress = { download.fraction },
+                modifier = Modifier.fillMaxWidth(),
+                color = colors.accent,
+                trackColor = colors.button,
+            )
+            return
+        }
+        is FirmwareDownloadState.Failed -> Text(
+            stringResource(
+                R.string.fw_online_failed,
+                download.failure?.let { failureText(it) } ?: stringResource(R.string.upd_fail_corrupt),
+            ),
+            style = type.label,
+            color = colors.warning,
+        )
+        FirmwareDownloadState.Ready -> return // shown below as the picked file
+        FirmwareDownloadState.Idle -> Unit
+    }
+    val version = state.onlineVersion
+    when {
+        version != null -> ChoiceRow(
+            text = stringResource(R.string.fw_online, version),
+            button = stringResource(R.string.fw_online_download),
+            highlight = state.onlineNewer,
+            onClick = actions::downloadFirmwareUpdate,
+        )
+        state.onlineCheck is CheckState.Checking -> Text(stringResource(R.string.upd_checking), style = type.label)
+        else -> OutlinedButton(onClick = { actions.checkForUpdates(true) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.fw_online_check))
+        }
+    }
 }
 
 @Composable

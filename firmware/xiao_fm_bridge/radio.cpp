@@ -29,6 +29,7 @@ void Radio::begin() {
   if (volumeDb_ < VOL_MIN_DB || volumeDb_ > VOL_MAX_DB) volumeDb_ = 0;
   mono_ = prefs.getBool("mono", false);
   dsp_ = prefs.getBool("dsp", true);
+  patchOn_ = prefs.getBool("patch", TEF_PATCH_DEFAULT);
 
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, I2C_CLOCK_HZ);
   delay(TEF_POWERUP_DELAY_MS);
@@ -79,9 +80,12 @@ bool Radio::initChip() {
 // learned once from the unpatched chip and saved. If the patched start fails,
 // the chip runs without a patch and the version is learned again next time.
 bool Radio::startChip() {
+  // Back to boot state, also after a XIAO restart, so the chip never keeps a
+  // patch (or settings) from before.
+  tef_.reset(Wire, TEF_I2C_ADDR);
 #if TEF_HAS_PATCH
+  if (!patchOn_) return tef_.begin(Wire, TEF_I2C_ADDR, TEF_XTAL_HZ, TEF_XTAL_TYPE) && configureChip();
   uint16_t ver = prefs.getUShort("tefver", 0);
-  tef_.reset(Wire, TEF_I2C_ADDR);  // back to boot state, also after a XIAO restart
   if (ver != 102 && ver != 205) {
     if (!tef_.begin(Wire, TEF_I2C_ADDR, TEF_XTAL_HZ, TEF_XTAL_TYPE)) return false;
     TefIdentity id;
@@ -177,6 +181,18 @@ const char *Radio::setMono(bool mono) {
   return nullptr;
 }
 
+const char *Radio::setPatch(bool on) {
+#if !TEF_HAS_PATCH
+  if (on) return "built without NXP patches (TEF_HAS_PATCH 0)";
+#endif
+  if (op_ != Op::None) finishOp(opStartKhz_, "cancelled", false);
+  patchOn_ = on;
+  prefs.putBool("patch", on);
+  // Restart the chip so the change applies now (takes about a second).
+  if (!initChip()) return tef_.lastError();
+  return nullptr;
+}
+
 const char *Radio::setSoundProcessing(bool on) {
   if (ready_ && !tef_.setSoundProcessing(on)) return tef_.lastError();
   dsp_ = on;
@@ -195,13 +211,13 @@ void Radio::sendInfo() {
   hostlink::event(
       "{\"t\":\"info\",\"fw\":\"%s\",\"proto\":%d,\"ready\":%s,\"chip_state\":%u,"
       "\"device\":\"%04X\",\"hw\":\"%04X\",\"sw\":\"%04X\",\"xtal\":%lu,\"patch\":%s,"
-      "\"min\":%lu,\"max\":%lu,\"step\":%lu,\"freq\":%lu,\"vol\":%d,\"mute\":%s,\"mono\":%s,\"dsp\":%s}",
+      "\"min\":%lu,\"max\":%lu,\"step\":%lu,\"freq\":%lu,\"vol\":%d,\"mute\":%s,\"mono\":%s,\"dsp\":%s,\"patch_on\":%s}",
       FW_VERSION, PROTOCOL_VERSION, boolStr(ready_), tef_.state(), haveId ? id.device : 0,
       haveId ? id.hw : 0, haveId ? id.sw : 0, static_cast<unsigned long>(TEF_XTAL_HZ),
       boolStr(tef_.patchLoaded()), static_cast<unsigned long>(FM_MIN_KHZ),
       static_cast<unsigned long>(FM_MAX_KHZ), static_cast<unsigned long>(FM_STEP_KHZ),
       static_cast<unsigned long>(freqKhz_), volumeDb_, boolStr(mute_), boolStr(mono_),
-      boolStr(dsp_));
+      boolStr(dsp_), boolStr(patchOn_));
 }
 
 const char *Radio::sendStatus() {
