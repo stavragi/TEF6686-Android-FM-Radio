@@ -86,7 +86,11 @@ fun FirmwareDialog(
                 }
 
                 if (!busy && update !is UpdateState.Done) {
-                    Choices(state, actions, onChooseFile = { pickFile.launch(arrayOf("*/*")) })
+                    Choices(state, actions, onChooseFile = {
+                        // Coming back from the file picker shouldn't switch the head unit to AUX again.
+                        actions.skipAuxOnNextReturn()
+                        pickFile.launch(arrayOf("*/*"))
+                    })
                 }
             }
         },

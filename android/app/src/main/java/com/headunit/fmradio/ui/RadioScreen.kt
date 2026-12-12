@@ -16,6 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.headunit.fmradio.ui.components.AuxAppDialog
+import com.headunit.fmradio.ui.components.AuxBlockedDialog
 import com.headunit.fmradio.ui.components.FirmwareDialog
 import com.headunit.fmradio.ui.components.MoreDialog
 import com.headunit.fmradio.ui.components.NowPlayingPanel
@@ -47,6 +49,7 @@ fun RadioScreen(
     var showMore by remember { mutableStateOf(false) }
     // Saveable: the file picker can make Android recreate the screen.
     var showFirmware by rememberSaveable { mutableStateOf(false) }
+    var showAuxChooser by rememberSaveable { mutableStateOf(false) }
     var presetMenuSlot by remember { mutableStateOf<Int?>(null) }
 
     Column(
@@ -91,8 +94,19 @@ fun RadioScreen(
                 showMore = false
                 showFirmware = true
             },
+            onAuxAppClick = {
+                showMore = false
+                showAuxChooser = true
+            },
             onDismiss = { showMore = false },
         )
+    }
+
+    // Also shown by itself the first time, when no AUX app was recognised.
+    if (showAuxChooser || state.aux.askForApp) {
+        AuxAppDialog(state = state.aux, actions = actions, onDismiss = { showAuxChooser = false })
+    } else if (state.aux.explainBlocked) {
+        AuxBlockedDialog(actions = actions)
     }
 
     // Also shown while an update runs, e.g. after the screen was recreated.

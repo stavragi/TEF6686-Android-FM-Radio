@@ -45,6 +45,26 @@
     <string name="device_info">Firmware %1$s · chip %2$s</string>
     <string name="close">Close</string>
 
+    <!-- Head unit AUX input -->
+    <string name="aux_section">Head unit audio input</string>
+    <string name="aux_auto_switch">Switch to AUX when the radio opens</string>
+    <string name="aux_app">AUX app: %1$s</string>
+    <string name="aux_app_none">AUX app: not chosen</string>
+    <string name="aux_change">Change</string>
+    <string name="aux_choose">Choose</string>
+    <string name="aux_switch_now">Switch to AUX now</string>
+    <string name="aux_blocked_short">Android didn\'t let the radio come back from the AUX app.</string>
+    <string name="aux_allow">Allow</string>
+    <string name="aux_chooser_title">Which app switches to AUX?</string>
+    <string name="aux_chooser_text">Pick the app you open to hear the AUX input. The radio opens it for a moment each time it comes to the front, then comes back.</string>
+    <string name="aux_chooser_none">None: don\'t switch</string>
+    <string name="aux_chooser_looks_like">looks like AUX</string>
+    <string name="aux_chooser_loading">Looking for apps…</string>
+    <string name="aux_blocked_title">Switching to AUX</string>
+    <string name="aux_blocked_text">The radio opened the AUX app, but Android didn\'t let it come back by itself. In the next screen, allow FM Radio to \"Display over other apps\", then come back to the radio.</string>
+    <string name="aux_blocked_settings">Open settings</string>
+    <string name="not_now">Not now</string>
+
     <!-- Firmware update -->
     <string name="fw_open">Firmware update</string>
     <string name="fw_open_available">Firmware update available (%1$s)</string>

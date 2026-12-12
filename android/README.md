@@ -6,8 +6,8 @@ Android app (Kotlin, Jetpack Compose) that controls the TEF6686 through the XIAO
 
 A ready-built debug APK is in `../apk/`. To build it yourself:
 
-- **Firmware in the app:** the build includes the XIAO firmware from `../firmware/.pio/build/xiao_esp32s3/firmware.bin`, so build the firmware first (`pio run -d ../firmware`). Set a different path in `gradle.properties` (`fmradio.firmwareBin`).
-- **Without the firmware file:** the app is built without it, and only "Choose a firmware file" works in the update dialog.
+- **XIAO firmware inside the app: off by default.** Windows Defender's machine-learning scan flags an APK that contains the ESP32 firmware as `Trojan:Script/Ulthar.A!ml` and deletes it. That's a false positive, but it breaks the build. Without the firmware inside, install XIAO firmware with **Choose a firmware file**.
+- **To build the firmware in anyway:** uncomment `fmradio.firmwareBin` in `gradle.properties`, or pass `-Pfmradio.firmwareBin=<path to firmware.bin>`. You may need a Defender exclusion for the build folder.
 
 **Android Studio:** open the `android` folder, let it sync, then **Build > Build App Bundle(s) / APK(s) > Build APK(s)**.
 
@@ -37,8 +37,21 @@ On the first run, plug in the XIAO. Android asks whether FM Radio may use the de
 | Empty preset tile (+) | Saves the current station there |
 | Preset tile | Tunes to it |
 | Long-press a tile | Replace it with the current station, or clear it |
-| ⋮ (top right) | Scan the band, mute, forced mono, tuner output level, reconnect, firmware info |
-| ⋮ → Firmware update | Install the XIAO firmware built into the app, or a `.bin` file from storage. The button says "update available" when the app holds a newer version |
+| ⋮ (top right) | Scan the band, mute, forced mono, tuner output level, AUX input, reconnect, firmware info |
+| ⋮ → Head unit audio input | Turn the automatic switch to AUX on or off, pick the head unit's AUX app, or switch now |
+| ⋮ → Firmware update | Install a XIAO firmware `.bin` file from storage, or the firmware built into the app if it has one. The button says "update available" when the app holds a newer version |
+
+### Switching the head unit to AUX
+
+The radio's sound reaches the head unit through its AUX input, and the head unit only switches to AUX when its own AUX app opens. So each time the radio comes to the front, the app does what you would do by hand:
+1. It opens the head unit's AUX app for under a second.
+2. It comes back to the radio.
+
+This also happens after you've used another app that plays sound. It doesn't happen when you come back from the app's own file picker.
+
+- **Which app:** the app looks for one called "AUX", "AUX IN", "AV IN" or similar. If it can't tell, it asks once. Change it in ⋮ → Head unit audio input.
+- **Android 10 and newer:** these may stop an app from coming back to the front by itself. If that happens, the radio stays on the AUX app once; when you return to the radio, it explains how to fix it. The fix is to allow FM Radio to **Display over other apps** (Settings → Apps → Special access). The app doesn't draw anything over other apps; Android uses this permission to decide which apps may come back to the front.
+- **If AUX doesn't always switch:** raise `settleMs` in `source/AuxSwitcher.kt` (`Timing`). That's how long the AUX app stays in front, 0.8 s by default.
 
 Preset signal bars fill in after a band scan (⋮ → Scan band). The current station's bars update live.
 
@@ -49,7 +62,8 @@ Preset signal bars fill in after a band scan (⋮ → Scan band). The current st
 | Colours, text sizes, button sizes, spacing, the ruler-to-button gap | `ui/theme/Theme.kt` |
 | Preset grid size, left/right width split, signal-bar thresholds, ruler labels, clock on/off | `ui/LayoutConfig.kt` |
 | Where blocks sit on the screen | `ui/RadioScreen.kt` (one function) |
-| One block's look | its file in `ui/components/`: `StatusBar`, `NowPlayingPanel`, `TuningRuler`, `SeekControls`, `SignalBars`, `PresetGrid`, `Dialogs`, `FirmwareDialog` |
+| One block's look | its file in `ui/components/`: `StatusBar`, `NowPlayingPanel`, `TuningRuler`, `SeekControls`, `SignalBars`, `PresetGrid`, `Dialogs`, `FirmwareDialog`, `AuxDialogs` |
+| How the AUX app is recognised; AUX timing | `source/AuxApps.kt`; `source/AuxSwitcher.kt` (`Timing`) |
 | Which firmware files are accepted, chunk size, timeouts | `data/firmware/FirmwareImage.kt`, `data/firmware/FirmwareUpdater.kt` (`Timing`) |
 | Icons | `ui/theme/RadioIcons.kt` |
 | Any text on screen, or adding Greek | `res/values/strings.xml` (add `res/values-el/strings.xml` for Greek) |
@@ -69,6 +83,8 @@ data/        RadioRepository           (radio state, sends commands, handles eve
 data/firmware/ FirmwareManager         (firmware in the app or a picked file; runs the update)
              FirmwareUpdater           (FWBEGIN / FWDATA / FWEND transfer, waits for the restart)
              FirmwareImage             (checks a .bin file before it's sent)
+source/      AuxSwitcher               (switches the head unit to AUX when the radio comes to the front)
+             AuxApps, AndroidHeadUnit  (finds the AUX app; opens it and comes back)
 protocol/    RadioCommand / RadioEvent (text commands out, JSON events in)
 usb/         UsbRadioLink + CdcAcmPort (finds the XIAO, permission, serial port)
 ```
@@ -80,5 +96,8 @@ usb/         UsbRadioLink + CdcAcmPort (finds the XIAO, permission, serial port)
 ## Status
 
 - Builds with Gradle 8.11.1, Android Gradle Plugin 8.7.3 and Kotlin 2.1.0, with no compiler warnings. Android lint reports no errors; its only warnings are that newer library versions exist.
-- Unit tests (`.\gradlew.bat testDebugUnitTest`) cover the firmware file checks and the update transfer against a simulated XIAO: lost replies, a damaged file, rollback, a XIAO that doesn't come back, and cancelling.
-- Not tested on a head unit yet.
+- Unit tests (`.\gradlew.bat testDebugUnitTest`) cover:
+  - the firmware file checks;
+  - the update transfer against a simulated XIAO: lost replies, a damaged file, rollback, a XIAO that doesn't come back, and cancelling;
+  - the AUX switching: the round trip, a blocked way back, the USB permission dialog, and recognising the AUX app.
+- 0.2.0 runs on the head unit. The AUX switching (0.3.0) hasn't been tried on it yet.

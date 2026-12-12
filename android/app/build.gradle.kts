@@ -12,8 +12,8 @@ android {
         applicationId = "com.headunit.fmradio"
         minSdk = 23
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     buildTypes {
@@ -56,6 +56,7 @@ abstract class BundleFirmwareTask : DefaultTask() {
     fun copy() {
         val out = outputDir.get().asFile
         out.deleteRecursively()
+        if (firmware.isEmpty) return
         val bin = firmware.files.firstOrNull { it.isFile }
         if (bin == null) {
             logger.lifecycle("No XIAO firmware at ${firmware.asPath}: building the app without it.")
@@ -65,16 +66,16 @@ abstract class BundleFirmwareTask : DefaultTask() {
     }
 }
 
-// Set in gradle.properties (fmradio.firmwareBin), relative to the android folder.
-val firmwareBin: File = rootProject.file(
-    providers.gradleProperty("fmradio.firmwareBin").getOrElse("../firmware/.pio/build/xiao_esp32s3/firmware.bin"),
-)
+// Off unless fmradio.firmwareBin is set (gradle.properties or -P), relative to the android folder.
+val firmwareBin: File? = providers.gradleProperty("fmradio.firmwareBin").orNull
+    ?.takeIf { it.isNotBlank() }
+    ?.let { rootProject.file(it) }
 
 androidComponents {
     onVariants { variant ->
         val name = variant.name.replaceFirstChar { it.uppercase() }
         val bundle = tasks.register<BundleFirmwareTask>("bundle${name}Firmware") {
-            firmware.from(firmwareBin)
+            firmware.from(listOfNotNull(firmwareBin))
         }
         variant.sources.assets?.addGeneratedSourceDirectory(bundle, BundleFirmwareTask::outputDir)
     }

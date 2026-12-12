@@ -15,25 +15,42 @@ import com.headunit.fmradio.data.UserMessage
 import com.headunit.fmradio.data.firmware.FirmwareImage
 import com.headunit.fmradio.data.firmware.FirmwareManager
 import com.headunit.fmradio.data.firmware.FirmwareState
+import com.headunit.fmradio.source.AuxApp
+import com.headunit.fmradio.source.AuxChoice
+import com.headunit.fmradio.source.AuxSettings
+import com.headunit.fmradio.source.AuxSwitcher
 import com.headunit.fmradio.usb.LinkState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class RadioViewModel(
     private val repository: RadioRepository,
     private val presetStore: PresetStore,
     private val firmware: FirmwareManager,
+    private val aux: AuxSwitcher,
 ) : ViewModel(), RadioActions {
 
+    private val auxChoices = MutableStateFlow<List<AuxChoice>?>(null)
+
     val uiState: StateFlow<RadioUiState> =
-        combine(repository.state, presetStore.presets, firmware.state, ::toUiState)
+        combine(repository.state, presetStore.presets, firmware.state, aux.settings, auxChoices, ::toUiState)
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = toUiState(repository.state.value, presetStore.presets.value, firmware.state.value),
+                initialValue = toUiState(
+                    repository.state.value,
+                    presetStore.presets.value,
+                    firmware.state.value,
+                    aux.settings.value,
+                    auxChoices.value,
+                ),
             )
 
     val messages: SharedFlow<UserMessage> = repository.messages
@@ -75,11 +92,31 @@ class RadioViewModel(
 
     override fun closeFirmware() = firmware.dismiss()
 
+    override fun setAuxAutoSwitch(on: Boolean) = aux.setAutoSwitch(on)
+
+    override fun loadAuxApps() {
+        viewModelScope.launch {
+            auxChoices.value = withContext(Dispatchers.IO) { aux.choices() }
+        }
+    }
+
+    override fun chooseAuxApp(app: AuxApp?) = aux.chooseApp(app)
+
+    override fun auxChooserClosed() = aux.chooserClosed()
+
+    override fun switchToAuxNow() = aux.switchNow()
+
+    override fun allowComingBack() = aux.openOverlaySettings()
+
+    override fun dismissAuxExplanation() = aux.dismissExplanation()
+
+    override fun skipAuxOnNextReturn() = aux.skipNextReturn()
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FmRadioApp
-                RadioViewModel(app.repository, app.presets, app.firmware)
+                RadioViewModel(app.repository, app.presets, app.firmware, app.aux)
             }
         }
     }
@@ -88,7 +125,13 @@ class RadioViewModel(
 /** First protocol version that accepts firmware updates (FWBEGIN...). */
 private const val PROTOCOL_FIRMWARE_UPDATE = 2
 
-private fun toUiState(radio: RadioState, presets: List<Preset?>, fw: FirmwareState): RadioUiState = RadioUiState(
+private fun toUiState(
+    radio: RadioState,
+    presets: List<Preset?>,
+    fw: FirmwareState,
+    aux: AuxSettings,
+    auxChoices: List<AuxChoice>?,
+): RadioUiState = RadioUiState(
     link = radio.link,
     chipReady = radio.chipReady,
     chipMessage = radio.chipMessage,
@@ -118,6 +161,14 @@ private fun toUiState(radio: RadioState, presets: List<Preset?>, fw: FirmwareSta
     firmware = radio.firmware,
     chipVersion = radio.chipVersion,
     firmwareUpdate = toFirmwareUi(radio, fw),
+    aux = AuxUi(
+        autoSwitch = aux.autoSwitch && aux.app != null,
+        appName = aux.app?.label,
+        askForApp = aux.app == null && !aux.appAsked,
+        blocked = aux.returnBlocked,
+        explainBlocked = aux.explainBlocked,
+        choices = auxChoices,
+    ),
 )
 
 private fun toFirmwareUi(radio: RadioState, fw: FirmwareState): FirmwareUi {

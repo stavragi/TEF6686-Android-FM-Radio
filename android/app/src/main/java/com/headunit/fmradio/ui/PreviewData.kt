@@ -10,6 +10,8 @@ import androidx.core.app.ActivityOptionsCompat
 import com.headunit.fmradio.data.firmware.FirmwareProblem
 import com.headunit.fmradio.data.firmware.UpdateFailure
 import com.headunit.fmradio.data.firmware.UpdateState
+import com.headunit.fmradio.source.AuxApp
+import com.headunit.fmradio.source.AuxChoice
 import com.headunit.fmradio.usb.LinkState
 
 /** Sample screen states for Android Studio previews, so the layout can be tuned without hardware. */
@@ -40,6 +42,16 @@ object PreviewData {
 
     val firmwareRolledBack = firmwareChoose.copy(update = UpdateState.Failed(UpdateFailure.RolledBack, "0.2.0"))
 
+    /** AUX app chooser on a head unit where nothing was recognised by itself. */
+    val auxChoosing = AuxUi(
+        askForApp = true,
+        choices = listOf(
+            AuxChoice(AuxApp("com.example.av", "com.example.av.AvInActivity", "AV IN"), looksLikeAux = true),
+            AuxChoice(AuxApp("com.example.media", "com.example.media.Main", "Music"), looksLikeAux = false),
+            AuxChoice(AuxApp("com.example.video", "com.example.video.Main", "Video"), looksLikeAux = false),
+        ),
+    )
+
     val playing = RadioUiState(
         link = LinkState.Connected("XIAO ESP32-S3"),
         chipReady = true,
@@ -53,6 +65,7 @@ object PreviewData {
         firmware = "0.2.0",
         chipVersion = "0102/0205",
         firmwareUpdate = firmwareChoose.copy(fileName = null, fileProblem = null),
+        aux = AuxUi(autoSwitch = true, appName = "AUX"),
     )
 
     val disconnected = RadioUiState(

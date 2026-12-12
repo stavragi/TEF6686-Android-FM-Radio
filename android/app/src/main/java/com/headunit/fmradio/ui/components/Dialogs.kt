@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
@@ -21,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.headunit.fmradio.R
 import com.headunit.fmradio.data.RadioActivity
+import com.headunit.fmradio.ui.AuxUi
 import com.headunit.fmradio.ui.LayoutConfig
 import com.headunit.fmradio.ui.PresetUi
 import com.headunit.fmradio.ui.RadioActions
@@ -28,12 +31,13 @@ import com.headunit.fmradio.ui.RadioUiState
 import com.headunit.fmradio.ui.theme.RadioTheme
 import kotlin.math.roundToInt
 
-/** Options that don't fit on the main screen: scan, mute, mono, tuner level, firmware, device info. */
+/** Options that don't fit on the main screen: scan, mute, mono, tuner level, AUX input, firmware, device info. */
 @Composable
 fun MoreDialog(
     state: RadioUiState,
     actions: RadioActions,
     onFirmwareClick: () -> Unit,
+    onAuxAppClick: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = RadioTheme.colors
@@ -47,7 +51,10 @@ fun MoreDialog(
         title = { Text(stringResource(R.string.more_title)) },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
                 if (!state.connected) {
                     OutlinedButton(onClick = actions::reconnect, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.reconnect))
@@ -80,6 +87,16 @@ fun MoreDialog(
                     )
                 }
 
+                AuxSection(
+                    aux = state.aux,
+                    actions = actions,
+                    onAuxAppClick = onAuxAppClick,
+                    onSwitchNow = {
+                        onDismiss()
+                        actions.switchToAuxNow()
+                    },
+                )
+
                 if (state.connected) {
                     val fw = state.firmwareUpdate
                     OutlinedButton(onClick = onFirmwareClick, modifier = Modifier.fillMaxWidth()) {
@@ -106,6 +123,48 @@ fun MoreDialog(
             }
         },
     )
+}
+
+/** Head unit audio input: switch to AUX by itself, which app does it, switch now. */
+@Composable
+private fun AuxSection(
+    aux: AuxUi,
+    actions: RadioActions,
+    onAuxAppClick: () -> Unit,
+    onSwitchNow: () -> Unit,
+) {
+    val colors = RadioTheme.colors
+    val type = RadioTheme.typography
+    val hasApp = aux.appName != null
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.aux_section), style = type.label, color = colors.textSecondary)
+        SettingSwitch(stringResource(R.string.aux_auto_switch), aux.autoSwitch, hasApp, actions::setAuxAutoSwitch)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (hasApp) stringResource(R.string.aux_app, aux.appName.orEmpty()) else stringResource(R.string.aux_app_none),
+                style = type.dialogBody,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onAuxAppClick) {
+                Text(stringResource(if (hasApp) R.string.aux_change else R.string.aux_choose))
+            }
+        }
+        OutlinedButton(onClick = onSwitchNow, enabled = hasApp, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.aux_switch_now))
+        }
+        if (aux.blocked) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.aux_blocked_short),
+                    style = type.label,
+                    color = colors.warning,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = actions::allowComingBack) { Text(stringResource(R.string.aux_allow)) }
+            }
+        }
+    }
 }
 
 @Composable

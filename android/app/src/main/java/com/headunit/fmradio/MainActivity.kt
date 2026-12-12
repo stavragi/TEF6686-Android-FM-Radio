@@ -18,6 +18,7 @@ import com.headunit.fmradio.ui.theme.RadioTheme
 class MainActivity : ComponentActivity() {
 
     private val repository get() = (application as FmRadioApp).repository
+    private val aux get() = (application as FmRadioApp).aux
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,9 +37,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The radio came to the front: switch the head unit to AUX (see AuxSwitcher). */
+    override fun onStart() {
+        super.onStart()
+        aux.radioShown()
+    }
+
     override fun onResume() {
         super.onResume()
         repository.connect()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        aux.radioHidden(changingConfigurations = isChangingConfigurations)
     }
 
     /** Called when the XIAO is plugged in while the app is already open. */

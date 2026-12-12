@@ -5,6 +5,8 @@ import com.headunit.fmradio.data.Band
 import com.headunit.fmradio.data.RadioActivity
 import com.headunit.fmradio.data.firmware.FirmwareProblem
 import com.headunit.fmradio.data.firmware.UpdateState
+import com.headunit.fmradio.source.AuxApp
+import com.headunit.fmradio.source.AuxChoice
 import com.headunit.fmradio.usb.LinkState
 
 /**
@@ -31,6 +33,7 @@ data class RadioUiState(
     val firmware: String = "",
     val chipVersion: String = "",
     val firmwareUpdate: FirmwareUi = FirmwareUi(),
+    val aux: AuxUi = AuxUi(),
 ) {
     val connected: Boolean get() = link is LinkState.Connected
     val ready: Boolean get() = connected && chipReady
@@ -53,6 +56,21 @@ data class FirmwareUi(
     val fileSizeKb: Int = 0,
     val fileProblem: FirmwareProblem? = null,
     val update: UpdateState = UpdateState.Idle,
+)
+
+/** Switching the head unit to its AUX input (see AuxSwitcher). */
+data class AuxUi(
+    val autoSwitch: Boolean = false,
+    /** Name of the head unit's AUX app, or null when none is chosen. */
+    val appName: String? = null,
+    /** No AUX app was found by itself: ask which one it is. */
+    val askForApp: Boolean = false,
+    /** Android stopped the radio from coming back from the AUX app, and that isn't fixed yet. */
+    val blocked: Boolean = false,
+    /** Explain [blocked] in a dialog. */
+    val explainBlocked: Boolean = false,
+    /** Apps for the "which app" list; null while loading. */
+    val choices: List<AuxChoice>? = null,
 )
 
 data class PresetUi(
@@ -88,6 +106,26 @@ interface RadioActions {
 
     /** The firmware dialog closed: forget the picked file and the last result. */
     fun closeFirmware()
+
+    /** Switch the head unit to AUX each time the radio comes to the front. */
+    fun setAuxAutoSwitch(on: Boolean)
+
+    /** Fills [AuxUi.choices]. */
+    fun loadAuxApps()
+
+    /** The user picked the head unit's AUX app, or none. */
+    fun chooseAuxApp(app: AuxApp?)
+
+    /** The "which app" list closed without a choice. */
+    fun auxChooserClosed()
+    fun switchToAuxNow()
+
+    /** Opens Android's "display over other apps" setting, so the radio can come back from the AUX app. */
+    fun allowComingBack()
+    fun dismissAuxExplanation()
+
+    /** Call before opening a screen of the app's own (file picker), so coming back doesn't switch to AUX again. */
+    fun skipAuxOnNextReturn()
 }
 
 /** Does nothing. Used by previews. */
@@ -108,4 +146,12 @@ object NoRadioActions : RadioActions {
     override fun installFirmware(fromApp: Boolean) = Unit
     override fun cancelFirmwareUpdate() = Unit
     override fun closeFirmware() = Unit
+    override fun setAuxAutoSwitch(on: Boolean) = Unit
+    override fun loadAuxApps() = Unit
+    override fun chooseAuxApp(app: AuxApp?) = Unit
+    override fun auxChooserClosed() = Unit
+    override fun switchToAuxNow() = Unit
+    override fun allowComingBack() = Unit
+    override fun dismissAuxExplanation() = Unit
+    override fun skipAuxOnNextReturn() = Unit
 }

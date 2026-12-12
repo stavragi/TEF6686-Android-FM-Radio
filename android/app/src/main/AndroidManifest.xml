@@ -5,6 +5,18 @@
         android:name="android.hardware.usb.host"
         android:required="true" />
 
+    <!-- Lets the radio come back to the front after opening the head unit's AUX app
+         (Android 10+ blocks that otherwise). The user allows it in Settings. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- To find the head unit's AUX app among the installed apps. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".FmRadioApp"
         android:allowBackup="true"

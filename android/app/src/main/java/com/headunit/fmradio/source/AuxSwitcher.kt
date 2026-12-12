@@ -1,0 +1,224 @@
+package com.headunit.fmradio.source
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** What [AuxSwitcher] needs from Android. */
+interface HeadUnit {
+    /** Every app with a launcher icon, except this one. */
+    fun launchableApps(): List<AuxApp>
+
+    /** Opens [app] as its launcher icon would. False if it can't be opened. */
+    fun openAuxApp(app: AuxApp): Boolean
+
+    /** Brings the radio screen back to the front. */
+    fun bringRadioBack()
+
+    /**
+     * Android lets the radio come back from the background: Android 9 or older,
+     * or the user allowed it to "display over other apps".
+     */
+    fun canComeBackByItself(): Boolean
+
+    /** Opens the "display over other apps" setting for this app. */
+    fun openOverlaySettings()
+}
+
+/**
+ * Switches the head unit's audio to its AUX input each time the radio comes to
+ * the front, the way it's done by hand: open the head unit's own AUX app, give
+ * it a moment to switch the input, then come back to the radio.
+ *
+ * Call [radioShown] from the activity's onStart and [radioHidden] from its
+ * onStop. Call everything on the main thread.
+ */
+class AuxSwitcher(
+    private val scope: CoroutineScope,
+    private val headUnit: HeadUnit,
+    private val store: AuxSettingsStore,
+    private val timing: Timing = Timing(),
+    /** True while leaving the radio would get in the way, e.g. the USB permission dialog is up. */
+    private val holdOff: () -> Boolean = { false },
+) {
+    data class Timing(
+        /** Wait after the radio appears, so its screen is drawn before the AUX app opens. */
+        val startDelayMs: Long = 300,
+        /** How long the AUX app stays in front, to switch the input. Raise it if AUX doesn't always switch. */
+        val settleMs: Long = 800,
+        /** Stop waiting if the AUX app hasn't covered the radio by then. */
+        val openTimeoutMs: Long = 4_000,
+        /** If the radio isn't back by then, Android blocked it. */
+        val returnTimeoutMs: Long = 2_500,
+        /** While [holdOff] is true: check this often, for at most [holdOffMaxMs]. */
+        val holdOffPollMs: Long = 500,
+        val holdOffMaxMs: Long = 20_000,
+    )
+
+    private enum class Phase {
+        Idle,
+
+        /** The radio just appeared; the AUX app opens after [Timing.startDelayMs]. */
+        Waiting,
+
+        /** The AUX app was asked to open and hasn't covered the radio yet. */
+        Opening,
+
+        /** The AUX app is in front, switching the input. */
+        Away,
+
+        /** The radio was asked to come back. */
+        Returning,
+    }
+
+    private val _settings = MutableStateFlow(store.load())
+    val settings: StateFlow<AuxSettings> = _settings.asStateFlow()
+
+    private var phase = Phase.Idle
+    private var job: Job? = null
+    private var skipNextShow = false
+
+    init {
+        val s = _settings.value
+        if (s.app == null && !s.appAsked) {
+            AuxApps.bestGuess(headUnit.launchableApps())?.let { found ->
+                update { it.copy(app = found, appAsked = true) }
+            }
+        }
+    }
+
+    /** The radio screen came to the front. */
+    fun radioShown() {
+        when (phase) {
+            Phase.Returning -> {
+                // Back from the AUX app: the round trip worked.
+                stop()
+                if (_settings.value.returnBlocked) {
+                    update { it.copy(returnBlocked = false, blockedWithOverlay = false, explainBlocked = false) }
+                }
+                return
+            }
+            // The user came back before the radio did.
+            Phase.Opening, Phase.Away -> {
+                stop()
+                return
+            }
+            Phase.Waiting -> return
+            Phase.Idle -> Unit
+        }
+        if (skipNextShow) {
+            skipNextShow = false
+            return
+        }
+        val s = _settings.value
+        if (!s.autoSwitch || s.app == null) return
+        if (s.returnBlocked && !mayTryAgain(s)) return
+        startTrip(timing.startDelayMs)
+    }
+
+    /** The radio screen left the front. [changingConfigurations]: it's only being recreated. */
+    fun radioHidden(changingConfigurations: Boolean) {
+        if (changingConfigurations) {
+            skipNextShow = true
+            return
+        }
+        when (phase) {
+            // The user left before the AUX app opened.
+            Phase.Waiting -> stop()
+            Phase.Opening -> {
+                job?.cancel()
+                phase = Phase.Away
+                job = scope.launch {
+                    delay(timing.settleMs)
+                    comeBack()
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    /** Switch to AUX now, even if coming back was blocked before. */
+    fun switchNow() {
+        if (phase == Phase.Idle && _settings.value.app != null) startTrip(0)
+    }
+
+    /** The next time the radio appears, don't switch: it's coming back from a screen of its own (file picker). */
+    fun skipNextReturn() {
+        skipNextShow = true
+    }
+
+    fun setAutoSwitch(on: Boolean) = update { it.copy(autoSwitch = on) }
+
+    /** The user picked the AUX app, or none. A newly picked app is tried right away. */
+    fun chooseApp(app: AuxApp?) {
+        val changed = app != _settings.value.app
+        update {
+            it.copy(app = app, appAsked = true, returnBlocked = false, blockedWithOverlay = false, explainBlocked = false)
+        }
+        if (changed && app != null) switchNow()
+    }
+
+    /** The user closed the "which app" question without answering. */
+    fun chooserClosed() = update { it.copy(appAsked = true) }
+
+    fun dismissExplanation() = update { it.copy(explainBlocked = false) }
+
+    fun openOverlaySettings() {
+        dismissExplanation()
+        headUnit.openOverlaySettings()
+    }
+
+    /** Apps for the "which app" list, the ones that look like AUX first. Safe to call off the main thread. */
+    fun choices(): List<AuxChoice> = AuxApps.rank(headUnit.launchableApps())
+
+    private fun mayTryAgain(s: AuxSettings): Boolean = !s.blockedWithOverlay && headUnit.canComeBackByItself()
+
+    private fun startTrip(delayMs: Long) {
+        job?.cancel()
+        phase = Phase.Waiting
+        job = scope.launch {
+            delay(delayMs)
+            var waited = 0L
+            while (holdOff() && waited < timing.holdOffMaxMs) {
+                delay(timing.holdOffPollMs)
+                waited += timing.holdOffPollMs
+            }
+            val app = _settings.value.app
+            if (holdOff() || app == null || !headUnit.openAuxApp(app)) {
+                phase = Phase.Idle
+                return@launch
+            }
+            phase = Phase.Opening
+            delay(timing.openTimeoutMs)
+            // The AUX app never covered the radio (maybe it only shows a small window). Nothing to undo.
+            phase = Phase.Idle
+        }
+    }
+
+    private suspend fun comeBack() {
+        phase = Phase.Returning
+        headUnit.bringRadioBack()
+        delay(timing.returnTimeoutMs)
+        phase = Phase.Idle
+        val withOverlay = headUnit.canComeBackByItself()
+        update { it.copy(returnBlocked = true, blockedWithOverlay = withOverlay, explainBlocked = true) }
+    }
+
+    private fun stop() {
+        job?.cancel()
+        job = null
+        phase = Phase.Idle
+    }
+
+    private fun update(change: (AuxSettings) -> AuxSettings) {
+        val next = change(_settings.value)
+        if (next != _settings.value) {
+            _settings.value = next
+            store.save(next)
+        }
+    }
+}

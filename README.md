@@ -14,7 +14,7 @@ An NXP TEF6686 FM tuner controlled from an Android car head unit.
 - `firmware/`: XIAO ESP32-S3 code (Arduino, also builds with PlatformIO).
 - `docs/usb-protocol.md`: the commands and events between the app and the XIAO.
 - `android/`: the head unit app (Kotlin, Jetpack Compose). See `android/README.md`.
-- `apk/fm-radio-debug.apk`: a ready-built debug APK of the app, with the current XIAO firmware built in.
+- `apk/fm-radio-debug.apk`: a ready-built debug APK of the app. It doesn't contain the XIAO firmware, because Windows Defender wrongly flags the APK when it does (see [android/README.md](android/README.md#build-and-install)).
 
 Audio doesn't go through the XIAO yet: the tuner's L/R outputs go straight to the head unit's AUX input.
 
@@ -27,6 +27,13 @@ Audio doesn't go through the XIAO yet: the tuner's L/R outputs go straight to th
 | GND | GND | |
 | 3V3 or 5V | VCC | Use whatever your module is rated for. Check its board or listing |
 
+- **5 V modules and I2C:** a module that wants 5 V usually has a 3.3 V regulator on board, and the TEF6686 itself runs at 3.3 V. The 5 V is only its supply, so SDA and SCL can usually go straight to the XIAO. Check before connecting them:
+  1. Power the module from 5 V with the XIAO's SDA/SCL **not** connected.
+  2. Measure SDA and SCL to GND with a multimeter.
+     - **About 3.3 V:** the module's pull-ups go to 3.3 V. Connect directly.
+     - **About 0 V:** the module has no pull-ups. Connect directly and add 4.7 kΩ pull-ups from SDA and SCL to the XIAO's 3V3.
+     - **About 5 V:** the pull-ups go to 5 V, more than the XIAO's pins are rated for (3.6 V max). Use a bidirectional I2C level shifter (BSS138 type), or move the pull-ups to 3.3 V.
+- Power a 5 V module from the XIAO's 5V pin. That pin is the USB 5 V from the head unit.
 - Add 4.7 kΩ pull-ups from SDA and SCL to 3.3 V if the module has none.
 - Connect the module's L, R and GND to the head unit's AUX input.
 - The XIAO is powered from the head unit's USB port.
@@ -76,9 +83,10 @@ You should see JSON lines such as `{"t":"status","freq":101800,"level":52.3,...}
 
 After the first flash with a USB cable (firmware 0.2.0 or newer), the XIAO can be updated from the head unit. The XIAO can stay where it is behind the dash, and no computer is needed.
 
-1. Build the firmware (`pio run -d firmware`), then build the app. The app build picks up `firmware/.pio/build/xiao_esp32s3/firmware.bin` and includes it.
-2. Install the new APK on the head unit.
-3. In the app, open **⋮ → Firmware update** and tap **Install** next to "Included in this app". To use a `.bin` file from a USB stick instead, tap **Choose a firmware file…**.
+1. Build the firmware (`pio run -d firmware`) and copy `firmware/.pio/build/xiao_esp32s3/firmware.bin` to a USB stick or to the head unit's storage.
+2. In the app, open **⋮ → Firmware update**, tap **Choose a firmware file…**, pick the file, then tap **Install**.
+
+If the app was built with the firmware inside (`fmradio.firmwareBin` in `android/gradle.properties`), you can instead tap **Install** next to "Included in this app".
 
 - The radio keeps playing while the file is sent, which takes under a minute. Then the XIAO restarts and the app checks that the new version is running.
 - The XIAO only switches to the new firmware after the whole file has arrived and passed its checks. If anything goes wrong before that, the old firmware stays.
@@ -96,6 +104,7 @@ The protocol is in [docs/usb-protocol.md](docs/usb-protocol.md#firmware-update).
 | `chip stayed in boot state` | The chip needs NXP's patch. See `firmware/xiao_fm_bridge/tef_patch.h` |
 | `chip did not become active` | `TEF_XTAL_HZ` doesn't match the module's crystal |
 | Status events but no sound | Check the AUX wiring and the head unit's AUX source, then send `MUTE 0` and `VOL 0` |
+| The head unit doesn't switch to AUX when the radio opens | In the app, ⋮ → Head unit audio input: check the AUX app. See [android/README.md](android/README.md#switching-the-head-unit-to-aux) |
 | Seek skips weak stations or stops on noise | Adjust the `SEEK_*` thresholds in `config.h` |
 
 ## Status
@@ -104,4 +113,4 @@ The protocol is in [docs/usb-protocol.md](docs/usb-protocol.md#firmware-update).
 - Firmware updates through the app are covered by unit tests against a simulated XIAO, but haven't been tried on real hardware yet. Before relying on them in the car, try one update on the bench, with a computer nearby in case you need to reflash over USB.
 - The TEF6686 command codes come from public TEF668x documentation and open-source drivers. The ones most worth checking on first power-up are forced mono (`MONO`) and the analog output setup.
 - RDS shows printable ASCII only. Greek and other non-ASCII RDS characters show as `?` for now.
-- The Android app (0.2.0) builds, passes lint and its unit tests. A debug APK is in `apk/`. It hasn't been run on a head unit yet.
+- The Android app (0.3.0) builds, passes lint and its unit tests. A debug APK is in `apk/`. Version 0.2.0 runs on a head unit. The automatic switch to AUX added in 0.3.0 hasn't been tried on one yet.
