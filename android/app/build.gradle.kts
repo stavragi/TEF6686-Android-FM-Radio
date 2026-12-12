@@ -12,8 +12,8 @@ android {
         applicationId = "com.headunit.fmradio"
         minSdk = 23
         targetSdk = 35
-        versionCode = 15
-        versionName = "0.6.2"
+        versionCode = 16
+        versionName = "0.6.3"
 
         // updates.json on GitHub: the newest app and radio firmware (Radio options -> Updates).
         buildConfigField(

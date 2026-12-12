@@ -70,11 +70,16 @@ class StationLogos(private val context: Context, private val presets: PresetStor
     /** The stored logo file, or null. */
     fun file(logo: String): File? = logo.takeIf { it.isNotEmpty() }?.let { File(logoDir, it) }?.takeIf { it.isFile }
 
-    /** After saving a preset: quietly looks for a logo and keeps the best. */
+    /**
+     * After saving a preset: quietly looks for a logo and keeps the best. When
+     * none is found (or there is no internet), the frequency badge is used.
+     */
     fun autoFind(slot: Int, preset: Preset) {
         scope.launch {
-            val best = withContext(Dispatchers.IO) { findCandidates(preset, stopAtFirst = true).firstOrNull() } ?: return@launch
-            store(slot, preset.freqKhz, best.file)
+            val image = withContext(Dispatchers.IO) {
+                findCandidates(preset, stopAtFirst = true).firstOrNull()?.file ?: badgeFile(preset.freqKhz)
+            } ?: return@launch
+            store(slot, preset.freqKhz, image)
         }
     }
 

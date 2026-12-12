@@ -69,7 +69,7 @@ Saving a preset looks up the station's logo online (if the head unit has interne
 
 The country comes from the SIM or mobile network, else the time zone, else the language setting. Station lists are kept for a week (`cacheDir/logo-lists`), so a search makes a few small requests. Those sites see the request, but nothing about the user beyond the station searched for.
 
-If the first match is wrong: long-press the preset → **Station logo…**. It shows every logo found (tap one), a **Station name** field with **Search** (type the name when the RDS name finds the wrong logos; a typed name must match, and Radio Browser is then also searched worldwide), **Image file…** to use a picture from the head unit, the generic **Frequency badge** (the frequency in a teal ring, always offered), and **No logo**. Without an RDS name only the frequency is matched, so stations from other cities on the same frequency show up too.
+If the first match is wrong: long-press the preset → **Station logo…**. It shows every logo found (tap one), a **Station name** field with **Search** (type the name when the RDS name finds the wrong logos; a typed name must match, and Radio Browser is then also searched worldwide), **Image file…** to use a picture from the head unit, the generic **Frequency badge** (the frequency in a teal ring, always offered; also used automatically when saving finds no logo, or there is no internet), and **No logo**. Without an RDS name only the frequency is matched, so stations from other cities on the same frequency show up too.
 
 Logos are scaled to 256 px and stored in `filesDir/logos`; a dark logo with a see-through background gets a white one. The matching is in `data/logo/LogoText.kt` (unit-tested), the sources in `LogoDirectory.kt`.
 
